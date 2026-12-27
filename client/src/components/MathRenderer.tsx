@@ -341,14 +341,14 @@ export function MathRenderer({ latex, display = false }: MathRendererProps) {
 
   if (display) {
     return (
-      <div className="my-3 overflow-x-auto rounded-xl border border-white/10 bg-[#050811]/80 px-4 py-3 text-center text-base text-slate-100">
+      <div className="my-3 overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white px-4 py-3 text-center text-base text-gray-900 shadow-[var(--elevation-1)]">
         {m('math', { display: 'block' }, row)}
       </div>
     );
   }
 
   return (
-    <span className="mx-0.5 inline-flex items-baseline text-cyan-100">
+    <span className="mx-0.5 inline-flex items-baseline font-medium text-[#3730A3]">
       {m('math', { display: 'inline' }, row)}
     </span>
   );

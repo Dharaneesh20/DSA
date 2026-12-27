@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { KNOWLEDGE_LEVELS, PROGRAMMING_LANGUAGES } from '../constants/learning.js';
 import { requireAuth, requireMongoConnected } from '../middleware/authMiddleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
@@ -32,6 +33,8 @@ const notesRequestSchema = z.object({
     ])
     .optional()
     .default('default'),
+  knowledgeLevel: z.enum(KNOWLEDGE_LEVELS).optional(),
+  preferredLanguage: z.enum(PROGRAMMING_LANGUAGES).optional(),
 });
 
 const sectionSchema = z.object({
@@ -87,10 +90,14 @@ curriculumRouter.get('/:topicSlug', async (req, res, next) => {
 curriculumRouter.get('/:topicSlug/lessons/:lessonSlug', async (req, res, next) => {
   try {
     const authUser = req.authUser!;
+    const levelParse = z.enum(KNOWLEDGE_LEVELS).optional().safeParse(req.query.level);
+    const langParse = z.enum(PROGRAMMING_LANGUAGES).optional().safeParse(req.query.language);
     const detail = await getLessonDetailForUser(
       authUser.id,
       req.params.topicSlug,
       req.params.lessonSlug,
+      levelParse.success ? levelParse.data : undefined,
+      langParse.success ? langParse.data : undefined,
     );
     res.json({ ok: true, ...detail });
   } catch (err) {
@@ -151,6 +158,8 @@ curriculumRouter.post('/:topicSlug/lessons/:lessonSlug/notes', async (req, res, 
       lessonSlug: req.params.lessonSlug,
       regenerate: parsed.data.regenerate,
       mode: parsed.data.mode as AiLessonMode,
+      knowledgeLevel: parsed.data.knowledgeLevel,
+      preferredLanguage: parsed.data.preferredLanguage,
     });
 
     res.json({ ok: true, ...result });

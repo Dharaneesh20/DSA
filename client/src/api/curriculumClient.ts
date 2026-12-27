@@ -1,6 +1,7 @@
 import { getStoredToken } from './authClient';
 import type { ExecutionTrace } from './playgroundClient';
 import type { KnowledgeLevel, ProgrammingLanguage } from '../types/auth';
+import type { AiStructuredNotes, StructuredLessonDocument } from '../types/lessonContent';
 
 export type AiLessonMode =
   | 'default'
@@ -89,6 +90,7 @@ export interface PracticeCatalogProblem extends PracticeProblemItem {
 
 export interface PersonalizedNotes {
   markdown: string;
+  structuredContent?: AiStructuredNotes;
   knowledgeLevel: KnowledgeLevel;
   preferredLanguage: ProgrammingLanguage;
   modelUsed: string;
@@ -125,6 +127,7 @@ export interface LessonDetailResponse {
   universalSections: UniversalSectionMeta[];
   knowledgeLevel: KnowledgeLevel;
   defaultLanguage: ProgrammingLanguage;
+  structuredLesson?: StructuredLessonDocument;
   lesson: {
     order: number;
     slug: string;
@@ -198,8 +201,19 @@ export const curriculumClient = {
   getTopic(topicSlug = 'arrays'): Promise<{ ok: boolean; topic: TopicOverview }> {
     return fetchAuthJson(`/api/curriculum/${topicSlug}`);
   },
-  getLesson(topicSlug: string, lessonSlug: string): Promise<LessonDetailResponse> {
-    return fetchAuthJson(`/api/curriculum/${topicSlug}/lessons/${lessonSlug}`);
+  getLesson(
+    topicSlug: string,
+    lessonSlug: string,
+    level?: KnowledgeLevel,
+    language?: ProgrammingLanguage,
+  ): Promise<LessonDetailResponse> {
+    const params = new URLSearchParams();
+    if (level) params.set('level', level);
+    if (language) params.set('language', language);
+    const qs = params.toString();
+    return fetchAuthJson(
+      `/api/curriculum/${topicSlug}/lessons/${lessonSlug}${qs ? `?${qs}` : ''}`,
+    );
   },
   updateSection(
     topicSlug: string,
@@ -240,10 +254,12 @@ export const curriculumClient = {
     lessonSlug: string,
     regenerate = false,
     mode: AiLessonMode = 'default',
+    knowledgeLevel?: KnowledgeLevel,
+    preferredLanguage?: ProgrammingLanguage,
   ): Promise<{ ok: boolean; cached: boolean } & PersonalizedNotes> {
     return fetchAuthJson(`/api/curriculum/${topicSlug}/lessons/${lessonSlug}/notes`, {
       method: 'POST',
-      body: JSON.stringify({ regenerate, mode }),
+      body: JSON.stringify({ regenerate, mode, knowledgeLevel, preferredLanguage }),
     });
   },
   markCompleted(

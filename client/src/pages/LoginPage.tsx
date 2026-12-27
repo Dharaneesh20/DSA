@@ -30,31 +30,24 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center blur-3xl"
-      >
-        <div className="h-80 w-96 rounded-full bg-indigo-600/15" />
-      </div>
-
-      <div className="glass-surface-elevated w-full max-w-md rounded-2xl p-7 shadow-2xl">
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+      <div className="stack w-full max-w-md p-7 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Welcome back</h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-gray-600">
             Sign in to continue your personalized DSA track.
           </p>
         </div>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          <div className="mb-5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
             {error}
           </div>
         )}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="login-email" className="block text-xs font-semibold text-gray-800">
               Email address
             </label>
             <input
@@ -65,12 +58,12 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20"
+              className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-[var(--elevation-1)]"
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-gray-800">
               Password
             </label>
             <input
@@ -81,22 +74,22 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20"
+              className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-[var(--elevation-1)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="button mt-2 w-full text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-gray-600">
           New to DSA Mentor?{' '}
-          <Link to="/register" className="font-medium text-indigo-300 hover:text-indigo-200">
+          <Link to="/register" className="font-semibold text-[#4338CA] hover:underline">
             Create an account
           </Link>
         </p>

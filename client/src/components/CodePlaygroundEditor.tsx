@@ -69,18 +69,18 @@ export function CodePlaygroundEditor({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b101d]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+    <div className="card overflow-hidden p-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {PROGRAMMING_LANGUAGES.map((lang) => (
             <button
               key={lang}
               type="button"
               onClick={() => onChangeLanguage(lang)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-xs transition ${
+              className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition ${
                 language === lang
-                  ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
-                  : 'border-white/10 bg-slate-950/40 text-slate-300 hover:bg-white/5'
+                  ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#1D4ED8]'
+                  : 'border-[#E0E0E0] bg-white text-gray-700 hover:bg-gray-50'
               }`}
             >
               {lang}
@@ -92,14 +92,14 @@ export function CodePlaygroundEditor({
           <button
             type="button"
             onClick={() => onChangeCode(defaultCode)}
-            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+            className="rounded-lg border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
           >
             Reset Code
           </button>
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+            className="rounded-lg border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
           >
             {copied ? 'Copied' : 'Copy Code'}
           </button>

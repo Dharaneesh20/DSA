@@ -1,22 +1,37 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   tutorClient,
   type TutorMessageItem,
   type TutorModelsResponse,
   type TutorSessionSummary,
+  type TutorStreamEvent,
 } from '../api/tutorClient';
-import { MarkdownRenderer } from '../components/MarkdownRenderer';
+import { Conversation } from '../components/ai-elements/Conversation';
+import { Loader } from '../components/ai-elements/Loader';
+import { Message, MessageActions } from '../components/ai-elements/Message';
+import { PromptInput, Suggestions } from '../components/ai-elements/PromptInput';
+import { Reasoning } from '../components/ai-elements/Reasoning';
+import { Response } from '../components/ai-elements/Response';
+import { Sources } from '../components/ai-elements/Sources';
+import { ToolPanel } from '../components/ai-elements/Tool';
 import { useAuth } from '../context/AuthContext';
 import { EXPLANATION_STYLES, type ExplanationStyle } from '../types/auth';
 
 const SUGGESTED_TOPICS = [
   'Arrays & Memory Fundamentals',
+  'Strings & Text Algorithms',
+  'Singly Linked Lists',
+  'Doubly Linked Lists',
+  'Circular Linked Lists',
   'Two Pointers & Sliding Window',
-  'Linked Lists',
-  'Stacks & Queues',
-  'Binary Trees & BST',
-  'Graphs, BFS & DFS',
   'Dynamic Programming',
+];
+
+const STARTER_SUGGESTIONS = [
+  'Explain how contiguous memory makes indexing O(1).',
+  'Walk through reversing a singly linked list step by step.',
+  'How do two pointers solve the palindrome problem?',
+  'Compare time and space complexity of array vs linked list.',
 ];
 
 export function TutorPage() {
@@ -35,12 +50,12 @@ export function TutorPage() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showPersona, setShowPersona] = useState(false);
   const [personaMd, setPersonaMd] = useState<string>('');
   const [feedbackSent, setFeedbackSent] = useState<Record<number, boolean>>({});
 
   const abortRef = useRef<AbortController | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const loadInitialData = useCallback(async () => {
     const [modelsRes, sessionsRes, personaRes] = await Promise.allSettled([
@@ -65,12 +80,10 @@ export function TutorPage() {
     void loadInitialData();
   }, [loadInitialData]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
   async function handleSelectSession(sessionId: string) {
+    if (streaming) return;
     setError(null);
+    setMobileSidebarOpen(false);
     try {
       const res = await tutorClient.getSession(sessionId);
       setActiveSessionId(res.session.id);
@@ -84,11 +97,28 @@ export function TutorPage() {
   }
 
   function handleNewSession() {
+    if (streaming) return;
     setActiveSessionId(undefined);
     setMessages([]);
     setTotalTokens(0);
     setFeedbackSent({});
     setError(null);
+    setMobileSidebarOpen(false);
+  }
+
+  async function handleClearSession() {
+    if (streaming) return;
+    if (!activeSessionId) {
+      handleNewSession();
+      return;
+    }
+    try {
+      await tutorClient.deleteSession(activeSessionId);
+      setSessions((prev) => prev.filter((s) => s.id !== activeSessionId));
+      handleNewSession();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to clear conversation.');
+    }
   }
 
   async function handleStrategyChange(style: ExplanationStyle) {
@@ -101,31 +131,147 @@ export function TutorPage() {
     }
   }
 
-  async function handleSend(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = input.trim();
+  function applyStreamEvent(event: TutorStreamEvent) {
+    setMessages((prev) => {
+      const copy = [...prev];
+      const lastIdx = copy.length - 1;
+      const last = copy[lastIdx];
+      if (!last || last.role !== 'assistant') return prev;
+
+      switch (event.type) {
+        case 'meta':
+          setActiveSessionId(event.sessionId);
+          copy[lastIdx] = {
+            ...last,
+            messageId: event.messageId,
+            strategyUsed: event.strategyUsed,
+            sources: event.sources.length > 0 ? event.sources : last.sources,
+          };
+          return copy;
+
+        case 'thinking-summary':
+          copy[lastIdx] = {
+            ...last,
+            reasoning: {
+              summary: event.content,
+              stages: last.reasoning?.stages ?? [],
+            },
+          };
+          return copy;
+
+        case 'stage-update': {
+          const stages = [...(last.reasoning?.stages ?? [])];
+          const existingIdx = stages.findIndex((s) => s.id === event.id);
+          if (existingIdx >= 0) {
+            stages[existingIdx] = { ...stages[existingIdx], status: event.status };
+          } else {
+            stages.push({ id: event.id, title: event.title, status: event.status });
+          }
+          copy[lastIdx] = {
+            ...last,
+            reasoning: {
+              summary: last.reasoning?.summary ?? '',
+              stages,
+            },
+          };
+          return copy;
+        }
+
+        case 'tool-start': {
+          const toolEvents = [...(last.toolEvents ?? [])];
+          const detail =
+            event.input && typeof event.input === 'object' && 'query' in event.input
+              ? `Searching: ${String((event.input as { query: string }).query)}`
+              : event.input && typeof event.input === 'object' && 'domain' in event.input
+                ? `Opening ${String((event.input as { domain: string }).domain)}`
+                : undefined;
+          toolEvents.push({
+            toolCallId: event.toolCallId,
+            toolName: event.toolName,
+            status: 'running',
+            detail,
+          });
+          copy[lastIdx] = { ...last, toolEvents };
+          return copy;
+        }
+
+        case 'tool-result': {
+          const toolEvents = (last.toolEvents ?? []).map((ev) =>
+            ev.toolCallId === event.toolCallId
+              ? { ...ev, status: event.status, detail: event.detail ?? ev.detail }
+              : ev,
+          );
+          copy[lastIdx] = { ...last, toolEvents };
+          return copy;
+        }
+
+        case 'source': {
+          const existing = last.sources ?? [];
+          if (existing.some((s) => s.url === event.source.url)) return prev;
+          copy[lastIdx] = { ...last, sources: [...existing, event.source] };
+          return copy;
+        }
+
+        case 'answer-delta':
+          copy[lastIdx] = {
+            ...last,
+            content: last.content + event.text,
+          };
+          return copy;
+
+        case 'complete':
+          setActiveSessionId(event.sessionId);
+          setTotalTokens(event.totalTokensUsed);
+          copy[lastIdx] = {
+            ...last,
+            status: event.status,
+          };
+          return copy;
+
+        default:
+          return prev;
+      }
+    });
+  }
+
+  async function runTutorTurn(promptText: string, regenerate = false) {
+    const trimmed = promptText.trim();
     if (!trimmed || streaming) return;
 
     setError(null);
-    setInput('');
     setStreaming(true);
-
-    const userMsg: TutorMessageItem = {
-      role: 'user',
-      content: trimmed,
-      tokenCount: Math.ceil(trimmed.length / 4),
-      createdAt: new Date().toISOString(),
-    };
 
     const assistantPlaceholder: TutorMessageItem = {
       role: 'assistant',
       content: '',
+      reasoning: {
+        summary: 'Starting tutor pipeline...',
+        stages: [],
+      },
+      toolEvents: [],
       sources: [],
+      status: 'streaming',
       tokenCount: 0,
       createdAt: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsg, assistantPlaceholder]);
+    if (regenerate) {
+      setMessages((prev) => {
+        const withoutLastAssistant =
+          prev.length > 0 && prev[prev.length - 1].role === 'assistant'
+            ? prev.slice(0, -1)
+            : prev;
+        return [...withoutLastAssistant, assistantPlaceholder];
+      });
+    } else {
+      const userMsg: TutorMessageItem = {
+        role: 'user',
+        content: trimmed,
+        tokenCount: Math.ceil(trimmed.length / 4),
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, userMsg, assistantPlaceholder]);
+    }
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -137,39 +283,9 @@ export function TutorPage() {
         message: trimmed,
         model: selectedModel || undefined,
         includeResearch,
+        regenerate,
         signal: controller.signal,
-        onMeta: (meta) => {
-          setActiveSessionId(meta.sessionId);
-          setMessages((prev) => {
-            const copy = [...prev];
-            const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant') {
-              copy[copy.length - 1] = {
-                ...last,
-                strategyUsed: meta.strategyUsed,
-                sources: meta.sources,
-              };
-            }
-            return copy;
-          });
-        },
-        onToken: (delta) => {
-          setMessages((prev) => {
-            const copy = [...prev];
-            const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant') {
-              copy[copy.length - 1] = {
-                ...last,
-                content: last.content + delta,
-              };
-            }
-            return copy;
-          });
-        },
-        onDone: (donePayload) => {
-          setActiveSessionId(donePayload.sessionId);
-          setTotalTokens(donePayload.totalTokensUsed);
-        },
+        onEvent: applyStreamEvent,
       });
 
       const [sessionsRes, personaRes] = await Promise.allSettled([
@@ -179,13 +295,46 @@ export function TutorPage() {
       if (sessionsRes.status === 'fulfilled') setSessions(sessionsRes.value.sessions);
       if (personaRes.status === 'fulfilled') setPersonaMd(personaRes.value.markdown);
     } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        setError(err instanceof Error ? err.message : 'Tutor request failed.');
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      if (isAbort) {
+        setMessages((prev) => {
+          const copy = [...prev];
+          const last = copy[copy.length - 1];
+          if (last && last.role === 'assistant') {
+            copy[copy.length - 1] = { ...last, status: 'cancelled' };
+          }
+          return copy;
+        });
+      } else {
+        const errMsg = err instanceof Error ? err.message : 'Tutor request failed.';
+        setError(errMsg);
+        setMessages((prev) => {
+          const copy = [...prev];
+          const last = copy[copy.length - 1];
+          if (last && last.role === 'assistant') {
+            copy[copy.length - 1] = { ...last, status: 'failed' };
+          }
+          return copy;
+        });
       }
     } finally {
       abortRef.current = null;
       setStreaming(false);
     }
+  }
+
+  function handleSend() {
+    const trimmed = input.trim();
+    if (!trimmed || streaming) return;
+    setInput('');
+    void runTutorTurn(trimmed, false);
+  }
+
+  function handleRegenerateOrRetry() {
+    if (streaming) return;
+    const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
+    if (!lastUserMsg) return;
+    void runTutorTurn(lastUserMsg.content, true);
   }
 
   async function handleFeedback(
@@ -204,24 +353,50 @@ export function TutorPage() {
     }
   }
 
+  const lastMessage = messages[messages.length - 1];
+  const scrollKey = `${messages.length}-${lastMessage?.content.length ?? 0}-${lastMessage?.reasoning?.stages.filter((s) => s.status === 'completed').length ?? 0}`;
+
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
-      {/* Left Sidebar: Topic, Model, Strategy, Sessions */}
-      <aside className="glass-surface flex w-full shrink-0 flex-col gap-5 rounded-2xl p-5 lg:w-72">
+    <div className="mx-auto flex h-[calc(100vh-5.5rem)] max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
+      {/* Mobile Sidebar Toggle */}
+      <div className="flex items-center justify-between lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen((v) => !v)}
+          className="rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2 text-xs font-semibold text-gray-800 shadow-[var(--elevation-1)]"
+        >
+          {mobileSidebarOpen ? 'Close Tutor Controls' : 'Tutor Controls & Sessions'}
+        </button>
+        <button
+          type="button"
+          onClick={handleNewSession}
+          disabled={streaming}
+          className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2 text-xs font-semibold text-[#4338CA]"
+        >
+          + New Chat
+        </button>
+      </div>
+
+      {/* LEFT SIDEBAR */}
+      <aside
+        className={`card flex w-full shrink-0 flex-col gap-4 overflow-y-auto p-5 lg:flex lg:w-72 ${
+          mobileSidebarOpen ? 'block' : 'hidden'
+        }`}
+      >
         <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold text-white">AI DSA Tutor</h1>
+          <h1 className="text-sm font-bold text-gray-900">AI DSA Tutor</h1>
           <button
             type="button"
             onClick={handleNewSession}
-            className="rounded-lg bg-indigo-500/20 px-2.5 py-1 text-xs font-medium text-indigo-200 ring-1 ring-indigo-400/30 hover:bg-indigo-500/30"
+            disabled={streaming}
+            className="rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 disabled:opacity-50"
           >
             + New
           </button>
         </div>
 
-        {/* Topic Selector */}
         <div>
-          <label htmlFor="tutor-topic" className="block text-[11px] font-medium text-slate-400">
+          <label htmlFor="tutor-topic" className="block text-[11px] font-semibold text-gray-700">
             Active DSA Topic
           </label>
           <select
@@ -229,7 +404,7 @@ export function TutorPage() {
             value={topicTitle}
             onChange={(e) => setTopicTitle(e.target.value)}
             disabled={Boolean(activeSessionId)}
-            className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-xs text-slate-100 outline-none focus:border-indigo-400/60 disabled:opacity-60"
+            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 text-xs text-gray-900 disabled:opacity-60"
           >
             {SUGGESTED_TOPICS.map((t) => (
               <option key={t} value={t}>
@@ -239,22 +414,22 @@ export function TutorPage() {
           </select>
         </div>
 
-        {/* Local Model Selector */}
         <div>
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-medium text-slate-400">LM Studio Model</span>
+            <span className="font-semibold text-gray-700">LM Studio Model</span>
             <span
-              className={
-                modelsInfo?.status === 'connected' ? 'text-emerald-300' : 'text-rose-300'
-              }
+              className={`font-semibold ${
+                modelsInfo?.status === 'connected' ? 'text-emerald-700' : 'text-rose-700'
+              }`}
             >
               {modelsInfo?.status === 'connected' ? 'Local Ready' : 'Offline'}
             </span>
           </div>
           <select
+            aria-label="LM Studio model"
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-[11px] text-slate-200 outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-[11px] text-gray-900"
           >
             {modelsInfo?.loadedModels.length ? (
               modelsInfo.loadedModels.map((m) => (
@@ -268,16 +443,15 @@ export function TutorPage() {
           </select>
         </div>
 
-        {/* Teaching Strategy */}
         <div>
-          <label htmlFor="tutor-strategy" className="block text-[11px] font-medium text-slate-400">
+          <label htmlFor="tutor-strategy" className="block text-[11px] font-semibold text-gray-700">
             Teaching Strategy
           </label>
           <select
             id="tutor-strategy"
             value={preferences?.preferredExplanationStyle ?? 'adaptive'}
             onChange={(e) => void handleStrategyChange(e.target.value as ExplanationStyle)}
-            className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-xs capitalize text-slate-100 outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 text-xs capitalize text-gray-900"
           >
             {EXPLANATION_STYLES.map((s) => (
               <option key={s} value={s}>
@@ -287,12 +461,11 @@ export function TutorPage() {
           </select>
         </div>
 
-        {/* Previous Sessions */}
-        <div className="border-t border-white/10 pt-4">
-          <div className="text-[11px] font-medium text-slate-400">Recent Sessions</div>
-          <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto">
+        <div className="flex-1 border-t border-[#E0E0E0] pt-4">
+          <div className="text-[11px] font-semibold text-gray-700">Recent Sessions</div>
+          <div className="mt-2 max-h-60 space-y-1.5 overflow-y-auto">
             {sessions.length === 0 ? (
-              <p className="text-xs text-slate-500">No tutor sessions yet.</p>
+              <p className="text-xs text-gray-500">No tutor sessions yet.</p>
             ) : (
               sessions.map((s) => (
                 <button
@@ -301,12 +474,12 @@ export function TutorPage() {
                   onClick={() => void handleSelectSession(s.id)}
                   className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${
                     activeSessionId === s.id
-                      ? 'bg-indigo-500/20 text-white ring-1 ring-indigo-400/30'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#EEF2FF] font-semibold text-[#4338CA] ring-1 ring-[#C7D2FE]'
+                      : 'text-gray-700 hover:bg-gray-100'
                   }`}
                 >
-                  <div className="truncate font-medium">{s.topicTitle}</div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="truncate font-semibold">{s.topicTitle}</div>
+                  <div className="text-[10px] text-gray-500">
                     {s.activeStrategy} · {s.totalTokensUsed} tok
                   </div>
                 </button>
@@ -316,178 +489,159 @@ export function TutorPage() {
         </div>
       </aside>
 
-      {/* Main Chat Panel */}
-      <main className="glass-surface-elevated flex min-h-[75vh] flex-1 flex-col rounded-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+      {/* MAIN CHAT */}
+      <main className="stack flex min-h-0 flex-1 flex-col overflow-hidden p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E0E0] bg-white px-5 py-3.5">
           <div>
-            <div className="text-sm font-semibold text-white">{topicTitle}</div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-sm font-bold text-gray-900">{topicTitle}</div>
+            <div className="text-[11px] text-gray-600">
               {preferences?.knowledgeLevel ?? 'Student'} ·{' '}
-              <span className="font-mono text-cyan-200">
+              <span className="font-mono font-semibold text-[#1D4ED8]">
                 {preferences?.preferredLanguage ?? 'Python'}
               </span>{' '}
               · Session tokens: <span className="font-mono">{totalTokens}</span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowPersona((v) => !v)}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
-          >
-            {showPersona ? 'Hide Persona Memory' : 'View Persona (persona.md)'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleClearSession()}
+                disabled={streaming}
+                className="rounded-lg border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPersona((v) => !v)}
+              className="rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-200"
+            >
+              {showPersona ? 'Hide Persona' : 'View Persona (persona.md)'}
+            </button>
+          </div>
         </div>
 
         {error && (
-          <div className="mx-5 mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-            {error}
-          </div>
-        )}
-
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {messages.length === 0 ? (
-            <div className="mx-auto max-w-lg rounded-2xl border border-dashed border-white/15 bg-slate-950/40 p-6 text-center">
-              <p className="text-sm font-medium text-slate-200">
-                Ask your personal DSA tutor anything about {topicTitle}
-              </p>
-              <p className="mt-1.5 text-xs text-slate-400">
-                Responses use your local LM Studio model, adapt to your persona, and refuse
-                non-DSA topics.
-              </p>
-            </div>
-          ) : (
-            messages.map((m, idx) => (
-              <div
-                key={`${idx}-${m.createdAt}`}
-                className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                <div
-                  className={`max-w-3xl rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                    m.role === 'user'
-                      ? 'whitespace-pre-wrap bg-indigo-500/25 text-white ring-1 ring-indigo-400/30'
-                      : 'border border-white/10 bg-slate-950/70 text-slate-200'
-                  }`}
-                >
-                  {m.role === 'assistant' ? (
-                    m.content ? (
-                      <MarkdownRenderer content={m.content} />
-                    ) : streaming && idx === messages.length - 1 ? (
-                      <span className="text-slate-400">Thinking...</span>
-                    ) : null
-                  ) : (
-                    m.content
-                  )}
-                </div>
-
-                {m.role === 'assistant' && m.content && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                    {m.strategyUsed && (
-                      <span className="rounded-md bg-white/5 px-2 py-0.5 capitalize text-slate-400">
-                        {m.strategyUsed}
-                      </span>
-                    )}
-                    {m.sources && m.sources.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {m.sources.map((src) => (
-                          <a
-                            key={src.url}
-                            href={src.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-md border border-cyan-400/20 bg-cyan-500/10 px-2 py-0.5 text-cyan-200 hover:bg-cyan-500/20"
-                          >
-                            {src.title.slice(0, 36)}
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                    {m.strategyUsed && m.strategyUsed !== 'adaptive' && !feedbackSent[idx] && (
-                      <span className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleFeedback(idx, m.strategyUsed, true)}
-                          className="hover:text-emerald-300"
-                        >
-                          Helpful
-                        </button>
-                        <span>·</span>
-                        <button
-                          type="button"
-                          onClick={() => void handleFeedback(idx, m.strategyUsed, false)}
-                          className="hover:text-rose-300"
-                        >
-                          Try another style
-                        </button>
-                      </span>
-                    )}
-                    {feedbackSent[idx] && (
-                      <span className="text-emerald-400">Preference recorded</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <form onSubmit={(e) => void handleSend(e)} className="border-t border-white/10 p-4">
-          <div className="mb-2.5 flex items-center justify-between text-xs text-slate-400">
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={includeResearch}
-                onChange={(e) => setIncludeResearch(e.target.checked)}
-                className="rounded border-white/20 bg-slate-900 text-indigo-500"
-              />
-              <span>Include SearXNG web research (for external references)</span>
-            </label>
-          </div>
-
-          <div className="flex gap-2.5">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask about ${topicTitle} in ${preferences?.preferredLanguage ?? 'Python'}...`}
-              className="flex-1 rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-400/60"
-            />
-            {streaming ? (
+          <div className="mx-5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
+            <span>{error}</span>
+            {!streaming && messages.some((m) => m.role === 'user') && (
               <button
                 type="button"
-                onClick={() => abortRef.current?.abort()}
-                className="rounded-xl bg-rose-500/80 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-500"
+                onClick={handleRegenerateOrRetry}
+                className="shrink-0 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
               >
-                Stop
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim()}
-                className="rounded-xl bg-indigo-500 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
-              >
-                Send
+                Retry
               </button>
             )}
           </div>
-        </form>
+        )}
+
+        <Conversation isStreaming={streaming} scrollKey={scrollKey}>
+          {messages.length === 0 ? (
+            <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-[#E0E0E0] bg-[#F5F5F5] p-6 text-center">
+              <p className="text-sm font-bold text-gray-900">
+                Ask your personal DSA tutor anything about {topicTitle}
+              </p>
+              <p className="mt-1.5 text-xs text-gray-600">
+                Responses run locally on LM Studio, adapt to your{' '}
+                {preferences?.preferredLanguage ?? 'Python'} profile, and optionally research
+                external references with SearXNG.
+              </p>
+              <Suggestions
+                items={STARTER_SUGGESTIONS}
+                onSelect={(prompt) => void runTutorTurn(prompt, false)}
+              />
+            </div>
+          ) : (
+            messages.map((m, idx) => {
+              const isLastAssistant = idx === messages.length - 1 && m.role === 'assistant';
+              const isMsgStreaming = isLastAssistant && streaming;
+
+              return (
+                <Message key={m.messageId ?? `${idx}-${m.createdAt}`} role={m.role}>
+                  <div
+                    className={`w-full max-w-3xl rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      m.role === 'user'
+                        ? 'ml-auto w-fit whitespace-pre-wrap bg-[#4F46E5] font-medium text-white shadow-[3px_3px_0_#C7D2FE]'
+                        : 'border border-[#E0E0E0] bg-[#F5F5F5] text-gray-900 shadow-[3px_3px_0_#E0E0E0]'
+                    }`}
+                  >
+                    {m.role === 'assistant' ? (
+                      <>
+                        {m.reasoning && (
+                          <Reasoning
+                            reasoning={m.reasoning}
+                            isStreaming={isMsgStreaming}
+                            defaultOpen={isMsgStreaming}
+                          />
+                        )}
+
+                        {m.toolEvents && m.toolEvents.length > 0 && (
+                          <ToolPanel toolEvents={m.toolEvents} />
+                        )}
+
+                        {m.content ? (
+                          <Response content={m.content} sources={m.sources} />
+                        ) : isMsgStreaming ? (
+                          <div className="py-1">
+                            <Loader label="Generating answer..." />
+                          </div>
+                        ) : null}
+
+                        {m.sources && m.sources.length > 0 && <Sources sources={m.sources} />}
+                      </>
+                    ) : (
+                      m.content
+                    )}
+                  </div>
+
+                  {m.role === 'assistant' && (m.content || m.status === 'failed' || m.status === 'cancelled') && (
+                    <MessageActions
+                      content={m.content}
+                      strategyUsed={m.strategyUsed}
+                      isLastAssistant={isLastAssistant}
+                      isStreaming={streaming}
+                      status={m.status}
+                      feedbackSent={Boolean(feedbackSent[idx])}
+                      onRegenerate={handleRegenerateOrRetry}
+                      onRetry={handleRegenerateOrRetry}
+                      onFeedback={(helpful) => void handleFeedback(idx, m.strategyUsed, helpful)}
+                    />
+                  )}
+                </Message>
+              );
+            })
+          )}
+        </Conversation>
+
+        <PromptInput
+          value={input}
+          onChange={setInput}
+          onSubmit={handleSend}
+          onStop={() => abortRef.current?.abort()}
+          isStreaming={streaming}
+          includeResearch={includeResearch}
+          onToggleResearch={setIncludeResearch}
+          placeholder={`Ask about ${topicTitle} in ${preferences?.preferredLanguage ?? 'Python'}...`}
+        />
       </main>
 
-      {/* Optional Persona Markdown Drawer */}
       {showPersona && (
-        <aside className="glass-surface w-full shrink-0 rounded-2xl p-5 lg:w-80">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <h2 className="font-mono text-xs font-semibold text-indigo-200">persona.md</h2>
+        <aside className="card w-full shrink-0 overflow-y-auto p-5 lg:w-80">
+          <div className="flex items-center justify-between border-b border-[#E0E0E0] pb-3">
+            <h2 className="font-mono text-xs font-bold text-[#4338CA]">persona.md</h2>
             <button
               type="button"
               onClick={() => setShowPersona(false)}
-              className="text-xs text-slate-400 hover:text-white"
+              className="text-xs font-semibold text-gray-600 hover:text-gray-900"
             >
               Close
             </button>
           </div>
-          <pre className="mt-3 max-h-[68vh] overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-300">
+          <pre className="mt-3 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-gray-800">
             {personaMd || 'Persona file not initialized yet.'}
           </pre>
         </aside>

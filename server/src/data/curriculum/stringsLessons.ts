@@ -8,17 +8,18 @@ const STRINGS_LESSONS: CurriculumLesson[] = [
     introduction:
       'A string is an ordered sequence of characters representing text, encoded using standards like ASCII or Unicode (UTF-8 / UTF-16).',
     learningObjectives: [
-      'Understand how characters map to integer code points (ASCII 0–127, Unicode U+0000–U+10FFFF).',
-      'Compare null-terminated C strings with length-tracked strings in C++, Java, C#, and Python.',
-      'Identify real-world applications: parsers, search engines, DNA sequences, and network protocols.',
+      'Understand what a string represents and how characters are stored in order.',
+      'Learn how to declare, read, measure length, and access characters in a string.',
+      'Identify real-world applications: text processing, search, parsing, and identifiers.',
     ],
     prerequisites: ['Arrays & Contiguous Memory'],
     conceptExplanation:
-      'At the hardware level, computers only store numbers. ASCII maps English letters and digits to 7-bit integers (`\'A\' = 65`, `\'a\' = 97`, `\'0\' = 48`). Unicode extends this to every world script; **UTF-8** uses 1–4 bytes per character and is ASCII-compatible, while **UTF-16** (used by Java and C# `char`) uses 2 or 4 bytes.\n\nBecause lowercase `\'a\'` through `\'z\'` are contiguous (`97..122`), `ch - \'a\'` maps any lowercase letter to `0..25` in $O(1)$ time.',
+      'A string is an ordered sequence of characters used to represent text, such as a name, word, or sentence. Every character in a string sits at a zero-based position (index `0`, `1`, `2`, ...) so you can inspect or process characters one by one.\n\nUnlike a single character, a string can grow, be concatenated, compared, or searched for substrings. Lowercase English letters `\'a\'` through `\'z\'` have consecutive numeric character codes, which also lets algorithms map letters to indices `0..25` in $O(1)$ time.',
     internalWorking:
-      'In C, a string is a `char*` terminated by `\'\\0\'`, so `strlen` must scan until `\'\\0\'` in $O(n)$ time. In C++ `std::string`, Java `String`, C# `string`, and Python `str`, the length is stored alongside the buffer, making `.length()` / `len()` an $O(1)$ operation.',
+      'Internally, a string stores an ordered sequence of character elements in memory along with a way to determine its length. Accessing a character at a known index takes $O(1)$ time.',
     mermaidDiagram: `flowchart LR
-  C["C char*: ['h','i','\\\\0'] (O(n) strlen)"] --> J["Java/C#/Python: len=2 + ['h','i'] (O(1) length)"]`,
+  S["String 'hi'"] --> I0["Index 0: 'h'"]
+  I0 --> I1["Index 1: 'i'"]`,
     dryRunAlgorithm: 'string_reverse',
     levelContent: {
       Beginner: {
@@ -174,7 +175,7 @@ int countLowercase(const std::string& s) {
       'Mutable builders maintain an internal resizable character array (geometric 2x growth), giving $O(1)$ amortized append and a single final $O(n)$ string construction.',
     mermaidDiagram: `flowchart TD
   A["Naive s += ch in loop"] --> B["Allocates & copies 1+2+...+n = O(n^2)"]
-  C["StringBuilder / list.append + join"] --> D["Amortized O(1) append -> O(n) total"]`,
+  C["Mutable buffer / builder"] --> D["Amortized O(1) append -> O(n) total"]`,
     dryRunAlgorithm: 'string_reverse',
     levelContent: {
       Beginner: {

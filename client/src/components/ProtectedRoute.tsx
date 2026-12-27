@@ -8,7 +8,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
-        <div className="glass-surface rounded-2xl px-6 py-4 text-sm text-slate-300">
+        <div className="card px-6 py-4 text-sm font-medium text-gray-700">
           Restoring your learning session...
         </div>
       </div>

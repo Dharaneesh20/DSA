@@ -22,6 +22,7 @@ const chatSchema = z.object({
   message: z.string().trim().min(1, 'Message cannot be empty').max(4000),
   model: z.string().trim().max(200).optional(),
   includeResearch: z.boolean().optional().default(false),
+  regenerate: z.boolean().optional().default(false),
 });
 
 const feedbackSchema = z.object({
@@ -127,6 +128,28 @@ tutorRouter.get('/sessions/:sessionId', async (req, res, next) => {
   }
 });
 
+tutorRouter.delete('/sessions/:sessionId', async (req, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const { sessionId } = req.params;
+    if (!/^[a-fA-F0-9]{24}$/.test(sessionId)) {
+      throw new AppError('Invalid session ID.', 400, 'INVALID_SESSION_ID');
+    }
+
+    const deleted = await TutorSession.findOneAndDelete({
+      _id: sessionId,
+      userId: authUser.id,
+    });
+    if (!deleted) {
+      throw new AppError('Tutor session not found.', 404, 'SESSION_NOT_FOUND');
+    }
+
+    res.json({ ok: true, deletedSessionId: sessionId });
+  } catch (err) {
+    next(err);
+  }
+});
+
 tutorRouter.post('/feedback', async (req, res, next) => {
   try {
     const parsed = feedbackSchema.safeParse(req.body);
@@ -203,14 +226,17 @@ tutorRouter.post('/chat', async (req, res, next) => {
       message: parsed.data.message,
       model: parsed.data.model || undefined,
       includeResearch: parsed.data.includeResearch,
+      regenerate: parsed.data.regenerate,
       signal: abortController.signal,
-      onMeta: (meta) => sendEvent('meta', meta),
-      onToken: (delta) => sendEvent('token', { delta }),
+      onEvent: (ev) => sendEvent(ev.type, ev),
     });
 
-    sendEvent('done', {
+    sendEvent('complete', {
+      type: 'complete',
       sessionId: result.sessionId,
+      messageId: result.messageId,
       totalTokensUsed: result.totalTokensUsed,
+      status: result.status,
     });
     res.end();
   } catch (err) {

@@ -65,9 +65,7 @@ export function ConnectionDashboard() {
       const mongoRes = await healthClient.testMongo();
       setMongodb(mongoRes);
     } catch (err) {
-      setProvisionFeedback(
-        err instanceof Error ? err.message : 'Provisioning failed.',
-      );
+      setProvisionFeedback(err instanceof Error ? err.message : 'Provisioning failed.');
     } finally {
       setProvisioning(false);
     }
@@ -80,31 +78,26 @@ export function ConnectionDashboard() {
     searxng?.status === 'connected';
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
+    <div className="px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <header className="stack flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 text-sm font-bold text-indigo-300 ring-1 ring-indigo-500/30">
-                DM
-              </span>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
-                DSA Mentor — Infrastructure Status
-              </h1>
-            </div>
-            <p className="mt-1.5 text-sm text-slate-400">
-              Phase 0 Foundation · Live verification against Express, MongoDB, LM Studio, and SearXNG.
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+              DSA Mentor — Infrastructure Status
+            </h1>
+            <p className="mt-1 text-sm text-gray-600">
+              Live verification against Express, MongoDB, LM Studio, and SearXNG.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <span
-              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                 loadingAll
-                  ? 'border-slate-700 bg-slate-800 text-slate-300'
+                  ? 'border-[#E0E0E0] bg-gray-100 text-gray-700'
                   : allConnected
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-300 bg-amber-50 text-amber-800'
               }`}
             >
               {loadingAll
@@ -117,7 +110,7 @@ export function ConnectionDashboard() {
               type="button"
               onClick={() => void runAllChecks()}
               disabled={loadingAll}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="button px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loadingAll ? 'Checking...' : 'Test All Connections'}
             </button>
@@ -125,14 +118,13 @@ export function ConnectionDashboard() {
         </header>
 
         {backendError && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
-            <p className="font-semibold">Backend Unreachable</p>
-            <p className="mt-1 text-rose-300/90">{backendError}</p>
+          <div className="card border-rose-300 bg-rose-50 p-4 text-sm text-rose-800">
+            <p className="font-bold">Backend Unreachable</p>
+            <p className="mt-1">{backendError}</p>
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {/* Backend Card */}
           <ServiceCard
             title="Express Backend"
             subtitle="REST API & Health Orchestrator"
@@ -153,36 +145,33 @@ export function ConnectionDashboard() {
                   setBackend(res);
                 } catch (err) {
                   setBackend(null);
-                  setBackendError(
-                    err instanceof Error ? err.message : 'Backend check failed.',
-                  );
+                  setBackendError(err instanceof Error ? err.message : 'Backend check failed.');
                 }
               })
             }
           >
             {backend ? (
-              <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-950/60 p-3 text-xs">
+              <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
                 <div>
-                  <dt className="text-slate-500">Environment</dt>
-                  <dd className="font-mono text-slate-200">{backend.environment}</dd>
+                  <dt className="text-gray-600">Environment</dt>
+                  <dd className="font-mono font-semibold text-gray-900">{backend.environment}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Uptime</dt>
-                  <dd className="font-mono text-slate-200">{backend.uptimeSeconds}s</dd>
+                  <dt className="text-gray-600">Uptime</dt>
+                  <dd className="font-mono font-semibold text-gray-900">{backend.uptimeSeconds}s</dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-slate-500">Node Runtime</dt>
-                  <dd className="font-mono text-slate-200">{backend.nodeVersion}</dd>
+                  <dt className="text-gray-600">Node Runtime</dt>
+                  <dd className="font-mono font-semibold text-gray-900">{backend.nodeVersion}</dd>
                 </div>
               </dl>
             ) : (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-gray-600">
                 Start the Express server on port 4000 to verify backend health.
               </p>
             )}
           </ServiceCard>
 
-          {/* MongoDB + Docker Card */}
           <ServiceCard
             title="MongoDB Community"
             subtitle="Persistent Learning & Progress Store"
@@ -207,15 +196,15 @@ export function ConnectionDashboard() {
           >
             {mongodb && (
               <div className="space-y-2">
-                <p className="text-xs text-slate-300">{mongodb.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-950/60 p-3 text-xs">
+                <p className="text-xs text-gray-700">{mongodb.message}</p>
+                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
                   <div>
-                    <dt className="text-slate-500">State</dt>
-                    <dd className="font-mono text-slate-200">{mongodb.readyStateLabel}</dd>
+                    <dt className="text-gray-600">State</dt>
+                    <dd className="font-mono font-semibold text-gray-900">{mongodb.readyStateLabel}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Database</dt>
-                    <dd className="font-mono text-slate-200">
+                    <dt className="text-gray-600">Database</dt>
+                    <dd className="font-mono font-semibold text-gray-900">
                       {mongodb.database ?? '—'}
                     </dd>
                   </div>
@@ -224,10 +213,10 @@ export function ConnectionDashboard() {
             )}
 
             {docker && (
-              <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 text-xs">
+              <div className="rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-slate-300">Docker Provisioning</span>
-                  <span className="font-mono text-slate-400">
+                  <span className="font-semibold text-gray-800">Docker Provisioning</span>
+                  <span className="font-mono text-gray-700">
                     {docker.daemonRunning
                       ? docker.containerRunning
                         ? 'Container Running'
@@ -237,10 +226,10 @@ export function ConnectionDashboard() {
                         : 'Docker Missing'}
                   </span>
                 </div>
-                <p className="mt-1 text-slate-400">
-                  Image: <span className="font-mono text-slate-300">{docker.imageName}</span> (
+                <p className="mt-1 text-gray-600">
+                  Image: <span className="font-mono font-semibold text-gray-900">{docker.imageName}</span> (
                   {docker.imagePresent ? 'local' : 'not pulled'}) · Volume:{' '}
-                  <span className="font-mono text-slate-300">{docker.volumeName}</span>
+                  <span className="font-mono font-semibold text-gray-900">{docker.volumeName}</span>
                 </p>
 
                 {docker.daemonRunning && !docker.containerRunning && (
@@ -248,7 +237,7 @@ export function ConnectionDashboard() {
                     type="button"
                     onClick={() => void handleApproveProvision()}
                     disabled={provisioning}
-                    className="mt-3 w-full rounded-md bg-emerald-600/90 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                    className="button mt-3 w-full px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     {provisioning
                       ? 'Provisioning MongoDB...'
@@ -259,7 +248,7 @@ export function ConnectionDashboard() {
                 )}
 
                 {docker.instructions.length > 0 && !docker.containerRunning && (
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-400">
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-gray-600">
                     {docker.instructions.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
@@ -267,13 +256,12 @@ export function ConnectionDashboard() {
                 )}
 
                 {provisionFeedback && (
-                  <p className="mt-2 text-indigo-300">{provisionFeedback}</p>
+                  <p className="mt-2 font-medium text-[#4338CA]">{provisionFeedback}</p>
                 )}
               </div>
             )}
           </ServiceCard>
 
-          {/* LM Studio Card */}
           <ServiceCard
             title="LM Studio"
             subtitle="Local OpenAI-Compatible Inference"
@@ -294,33 +282,27 @@ export function ConnectionDashboard() {
           >
             {lmStudio && (
               <div className="space-y-2">
-                <p className="text-xs text-slate-300">{lmStudio.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-950/60 p-3 text-xs">
+                <p className="text-xs text-gray-700">{lmStudio.message}</p>
+                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
                   <div className="col-span-2">
-                    <dt className="text-slate-500">Loaded AI Model</dt>
-                    <dd className="truncate font-mono text-slate-200">
+                    <dt className="text-gray-600">Loaded AI Model</dt>
+                    <dd className="truncate font-mono font-semibold text-gray-900">
                       {lmStudio.activeModel ?? 'None loaded'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Context Window</dt>
-                    <dd className="font-mono text-slate-200">{lmStudio.contextWindow}</dd>
+                    <dt className="text-gray-600">Context Window</dt>
+                    <dd className="font-mono font-semibold text-gray-900">{lmStudio.contextWindow}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Max Tokens</dt>
-                    <dd className="font-mono text-slate-200">{lmStudio.maxTokens}</dd>
+                    <dt className="text-gray-600">Max Tokens</dt>
+                    <dd className="font-mono font-semibold text-gray-900">{lmStudio.maxTokens}</dd>
                   </div>
                 </dl>
-                {lmStudio.loadedModels.length > 1 && (
-                  <p className="text-xs text-slate-400">
-                    Available: {lmStudio.loadedModels.join(', ')}
-                  </p>
-                )}
               </div>
             )}
           </ServiceCard>
 
-          {/* SearXNG Card */}
           <ServiceCard
             title="SearXNG"
             subtitle="Self-Hosted Research & JSON Search"
@@ -341,17 +323,17 @@ export function ConnectionDashboard() {
           >
             {searxng && (
               <div className="space-y-2">
-                <p className="text-xs text-slate-300">{searxng.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-950/60 p-3 text-xs">
+                <p className="text-xs text-gray-700">{searxng.message}</p>
+                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
                   <div>
-                    <dt className="text-slate-500">JSON Search API</dt>
-                    <dd className="font-mono text-slate-200">
+                    <dt className="text-gray-600">JSON Search API</dt>
+                    <dd className="font-mono font-semibold text-gray-900">
                       {searxng.jsonApiEnabled ? 'Enabled' : 'Unavailable'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Sample Results</dt>
-                    <dd className="font-mono text-slate-200">
+                    <dt className="text-gray-600">Sample Results</dt>
+                    <dd className="font-mono font-semibold text-gray-900">
                       {searxng.resultCountSample ?? '—'}
                     </dd>
                   </div>

@@ -23,15 +23,48 @@ export interface TutorSessionSummary {
 export interface TutorSourceRef {
   title: string;
   url: string;
+  domain?: string;
+  faviconUrl?: string | null;
+  snippet?: string;
+  sourceType?: 'search' | 'webpage';
+  fetched?: boolean;
+  fetchedAt?: string | null;
+}
+
+export interface TutorReasoningStage {
+  id: string;
+  title: string;
+  status: 'pending' | 'active' | 'completed' | 'failed';
+  startedAt?: string;
+  completedAt?: string;
+}
+
+export interface TutorReasoning {
+  summary: string;
+  stages: TutorReasoningStage[];
+}
+
+export interface TutorToolEvent {
+  toolCallId: string;
+  toolName: string;
+  status: 'running' | 'success' | 'error';
+  detail?: string;
+  startedAt?: string;
+  completedAt?: string;
 }
 
 export interface TutorMessageItem {
+  messageId?: string;
   role: 'user' | 'assistant';
   content: string;
   strategyUsed?: ExplanationStyle;
+  reasoning?: TutorReasoning;
+  toolEvents?: TutorToolEvent[];
   sources?: TutorSourceRef[];
+  status?: 'streaming' | 'completed' | 'failed' | 'cancelled';
   tokenCount: number;
   createdAt: string;
+  completedAt?: string;
 }
 
 export interface TutorSessionDetail extends TutorSessionSummary {
@@ -41,6 +74,7 @@ export interface TutorSessionDetail extends TutorSessionSummary {
 
 export interface TutorStreamMeta {
   sessionId: string;
+  messageId: string;
   topicSlug: string;
   topicTitle: string;
   strategyUsed: ExplanationStyle;
@@ -50,6 +84,34 @@ export interface TutorStreamMeta {
   sources: TutorSourceRef[];
   scopeRefused: boolean;
 }
+
+export type TutorStreamEvent =
+  | ({ type: 'meta' } & TutorStreamMeta)
+  | { type: 'thinking-summary'; id: string; content: string }
+  | {
+      type: 'stage-update';
+      id: string;
+      title: string;
+      status: 'pending' | 'active' | 'completed' | 'failed';
+    }
+  | { type: 'tool-start'; toolCallId: string; toolName: string; input?: unknown }
+  | {
+      type: 'tool-result';
+      toolCallId: string;
+      status: 'success' | 'error';
+      detail?: string;
+      sources?: TutorSourceRef[];
+    }
+  | { type: 'source'; source: TutorSourceRef }
+  | { type: 'answer-delta'; text: string }
+  | {
+      type: 'complete';
+      sessionId: string;
+      messageId: string;
+      totalTokensUsed: number;
+      status: 'completed' | 'cancelled';
+    }
+  | { type: 'error'; code?: string; message: string };
 
 async function fetchAuthJson<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
@@ -83,7 +145,16 @@ export const tutorClient = {
       `/api/tutor/sessions/${sessionId}`,
     );
   },
-  sendFeedback(strategy: Exclude<ExplanationStyle, 'adaptive'>, helpful: boolean): Promise<{ ok: boolean }> {
+  deleteSession(sessionId: string): Promise<{ ok: boolean; deletedSessionId: string }> {
+    return fetchAuthJson<{ ok: boolean; deletedSessionId: string }>(
+      `/api/tutor/sessions/${sessionId}`,
+      { method: 'DELETE' },
+    );
+  },
+  sendFeedback(
+    strategy: Exclude<ExplanationStyle, 'adaptive'>,
+    helpful: boolean,
+  ): Promise<{ ok: boolean }> {
     return fetchAuthJson<{ ok: boolean }>('/api/tutor/feedback', {
       method: 'POST',
       body: JSON.stringify({ strategy, helpful }),
@@ -95,10 +166,9 @@ export const tutorClient = {
     message: string;
     model?: string;
     includeResearch?: boolean;
+    regenerate?: boolean;
     signal?: AbortSignal;
-    onMeta: (meta: TutorStreamMeta) => void;
-    onToken: (delta: string) => void;
-    onDone: (payload: { sessionId: string; totalTokensUsed: number }) => void;
+    onEvent: (event: TutorStreamEvent) => void;
   }): Promise<void> {
     const token = getStoredToken();
     const res = await fetch('/api/tutor/chat', {
@@ -114,6 +184,7 @@ export const tutorClient = {
         message: params.message,
         model: params.model,
         includeResearch: params.includeResearch ?? false,
+        regenerate: params.regenerate ?? false,
       }),
       signal: params.signal,
     });
@@ -143,16 +214,15 @@ export const tutorClient = {
           } else if (line.startsWith('data:')) {
             const raw = line.slice('data:'.length).trim();
             if (!raw) continue;
-            const payload = JSON.parse(raw) as Record<string, unknown>;
+            const payload = JSON.parse(raw) as TutorStreamEvent & { delta?: string };
 
-            if (currentEvent === 'meta') {
-              params.onMeta(payload as unknown as TutorStreamMeta);
-            } else if (currentEvent === 'token') {
-              params.onToken(String(payload.delta ?? ''));
-            } else if (currentEvent === 'done') {
-              params.onDone(payload as { sessionId: string; totalTokensUsed: number });
-            } else if (currentEvent === 'error') {
-              throw new Error(String(payload.message ?? 'Streaming error'));
+            if (currentEvent === 'error') {
+              throw new Error(String((payload as { message?: string }).message ?? 'Streaming error'));
+            }
+            if (currentEvent === 'token') {
+              params.onEvent({ type: 'answer-delta', text: String(payload.delta ?? '') });
+            } else {
+              params.onEvent({ ...payload, type: currentEvent } as TutorStreamEvent);
             }
           }
         }

@@ -5,14 +5,17 @@ import {
   type KnowledgeLevel,
   type ProgrammingLanguage,
 } from '../constants/learning.js';
+import type { AiStructuredNotes } from '../data/curriculum/structuredSchema.js';
 
 export interface ILessonNote extends Document {
   userId: Types.ObjectId;
   topicSlug: string;
   lessonSlug: string;
   filePath: string;
+  schemaVersion: number;
   knowledgeLevel: KnowledgeLevel;
   preferredLanguage: ProgrammingLanguage;
+  structuredContent?: AiStructuredNotes;
   modelUsed: string;
   generatedAt: Date;
   createdAt: Date;
@@ -41,6 +44,11 @@ const lessonNoteSchema = new Schema<ILessonNote>(
       type: String,
       required: true,
     },
+    schemaVersion: {
+      type: Number,
+      default: 2,
+      required: true,
+    },
     knowledgeLevel: {
       type: String,
       enum: KNOWLEDGE_LEVELS,
@@ -50,6 +58,10 @@ const lessonNoteSchema = new Schema<ILessonNote>(
       type: String,
       enum: PROGRAMMING_LANGUAGES,
       required: true,
+    },
+    structuredContent: {
+      type: Schema.Types.Mixed,
+      required: false,
     },
     modelUsed: {
       type: String,
@@ -65,6 +77,9 @@ const lessonNoteSchema = new Schema<ILessonNote>(
   },
 );
 
-lessonNoteSchema.index({ userId: 1, topicSlug: 1, lessonSlug: 1 }, { unique: true });
+lessonNoteSchema.index(
+  { userId: 1, topicSlug: 1, lessonSlug: 1, knowledgeLevel: 1, preferredLanguage: 1 },
+  { unique: true },
+);
 
 export const LessonNote = mongoose.model<ILessonNote>('LessonNote', lessonNoteSchema);

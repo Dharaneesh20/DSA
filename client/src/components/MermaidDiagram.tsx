@@ -3,28 +3,34 @@ import { useEffect, useId, useState } from 'react';
 
 mermaid.initialize({
   startOnLoad: false,
-  theme: 'dark',
+  theme: 'neutral',
   securityLevel: 'strict',
-  flowchart: { curve: 'basis' },
+  flowchart: { curve: 'basis', useMaxWidth: true },
 });
 
-export function MermaidDiagram({ chart }: { chart: string }) {
+export function MermaidDiagram({ chart, title }: { chart: string; title?: string }) {
   const uid = useId().replace(/:/g, '_');
   const [svg, setSvg] = useState<string>('');
+  const [rendering, setRendering] = useState<boolean>(true);
   const [renderError, setRenderError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setRenderError(null);
+    setRendering(true);
 
     mermaid
       .render(`mermaid_${uid}`, chart)
       .then((res) => {
-        if (!cancelled) setSvg(res.svg);
+        if (!cancelled) {
+          setSvg(res.svg);
+          setRendering(false);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
           setRenderError(err instanceof Error ? err.message : 'Unable to render flowchart.');
+          setRendering(false);
         }
       });
 
@@ -35,16 +41,24 @@ export function MermaidDiagram({ chart }: { chart: string }) {
 
   if (renderError) {
     return (
-      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200">
-        {renderError}
+      <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-medium text-rose-800">
+        Mermaid diagram failed to render: {renderError}
       </div>
     );
   }
 
   return (
-    <div
-      className="flex justify-center overflow-x-auto rounded-xl border border-white/10 bg-[#050811] p-4"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white p-4 shadow-[var(--elevation-1)]">
+      {title && (
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-600">
+          {title}
+        </div>
+      )}
+      {rendering && !svg ? (
+        <div className="py-6 text-center text-xs text-gray-500">Rendering diagram...</div>
+      ) : (
+        <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
+      )}
+    </div>
   );
 }
