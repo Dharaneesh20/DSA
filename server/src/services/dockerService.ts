@@ -90,6 +90,7 @@ export async function inspectDockerMongo(): Promise<DockerStatusResult> {
       imagePresent: false,
       containerName: env.MONGO_CONTAINER_NAME,
       containerExists: false,
+      containerRunning: false,
       containerStatus: null,
       volumeName: env.MONGO_VOLUME_NAME,
       volumeExists: false,

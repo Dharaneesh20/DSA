@@ -33,6 +33,9 @@ const envSchema = z.object({
   SEARXNG_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
 
   STORAGE_ROOT: z.string().default('./storage'),
+
+  JWT_SECRET: z.string().min(16).default('dsa-mentor-dev-jwt-secret-change-me'),
+  JWT_EXPIRES_IN: z.string().min(1).default('7d'),
 });
 
 const parsed = envSchema.safeParse(process.env);
