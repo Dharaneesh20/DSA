@@ -63,3 +63,25 @@ Phase 2 adds the local AI learning engine, selective SearXNG research, context m
    - Triggered only when external references or research are needed, with SSRF-safe public URL validation, HTML sanitization, and source URL attribution.
 3. **Context Manager & Adaptive Tutor (`contextManager.ts`, `adaptiveService.ts`, `tutorService.ts`)**:
    - Enforces DSA-exclusive scope, compacts older messages into `TutorSession.summary`, tracks token consumption against `LM_STUDIO_CONTEXT_WINDOW`, selects teaching strategies (`concept-first`, `code-first`, `visual-first`, `problem-first`, `example-first`), and progressively updates `LearningProfile` + `storage/users/{userId}/persona.md`.
+
+## Phase 3 Architecture
+
+Phase 3 implements the modular **Arrays** learning module:
+
+1. **Modular Curriculum Registry (`server/src/data/curriculum/`)**:
+   - 16 structured lessons covering arrays from memory representation to two pointers, sliding window, prefix sums, and Kadane's pattern, with implementations in C, C++, Java, C#, and Python, reasoned Big-O complexity, common mistakes, and verified LeetCode problem links.
+2. **Personalized Lesson Notes & Problem Tracking**:
+   - `LessonNote` caches AI-generated notes per user in `storage/users/{userId}/lessons/{topicSlug}/{lessonSlug}.md` and supports explicit regeneration.
+   - `ProblemProgress` tracks per-user completion status for linked LeetCode problems without fabricating stats.
+   - `/learn/arrays` (`ArraysCurriculumPage`) and `/learn/arrays/:lessonSlug` (`LessonPage`) provide the full teaching interface.
+
+## Phase 4 Architecture
+
+Phase 4 adds the interactive Monaco Editor playground and deterministic visual dry-run engine:
+
+1. **Deterministic Dry-Run Engine (`server/src/services/dryRunEngine.ts`, `dryRunService.ts`)**:
+   - Generates and validates step-by-step execution traces (`ExecutionTrace`) for core array algorithms without executing arbitrary user code in Express or relying on LLM-generated diagrams for execution correctness.
+   - Optional LM Studio walkthrough summary enriches validated traces when requested.
+2. **Playground UI (`client/src/pages/PlaygroundPage.tsx`)**:
+   - `CodePlaygroundEditor` (Monaco Editor) with 5-language syntax highlighting, reset/copy, and live line highlighting.
+   - `DryRunVisualizer` with Previous/Next/Play/Pause/Reset/Speed controls, array state & pointer badges, variable inspector, output console, and `MermaidDiagram` flowcharts.

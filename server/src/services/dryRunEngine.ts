@@ -1,0 +1,1006 @@
+export type AlgorithmKey =
+  | 'traversal'
+  | 'linear_search'
+  | 'binary_search'
+  | 'insertion'
+  | 'deletion'
+  | 'reverse'
+  | 'min_max'
+  | 'two_pointers'
+  | 'sliding_window'
+  | 'prefix_sums'
+  | 'kadane';
+
+export interface ExecutionStep {
+  stepIndex: number;
+  iteration: number;
+  line: number;
+  loopCondition: string;
+  currentIndex: number | null;
+  currentElement: number | null;
+  pointers: Record<string, number>;
+  variables: Record<string, string | number | boolean | null>;
+  arrayState: number[];
+  changedIndices: number[];
+  output: string[];
+  explanation: string;
+}
+
+export interface ExecutionTrace {
+  algorithm: AlgorithmKey;
+  title: string;
+  inputSummary: string;
+  initialArray: number[];
+  referenceCode: string;
+  mermaidFlowchart: string;
+  steps: ExecutionStep[];
+  finalResult: string;
+}
+
+export interface DryRunInput {
+  algorithm: AlgorithmKey;
+  array?: number[];
+  target?: number;
+  index?: number;
+  value?: number;
+  windowSize?: number;
+}
+
+function buildTraversalTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const output: string[] = [];
+  const referenceCode = [
+    'def traverse_array(arr):',
+    '    output = []',
+    '    for i in range(len(arr)):',
+    '        val = arr[i]',
+    '        output.append(val)',
+    '    return output',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `i < ${arr.length} (not started)`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { n: arr.length, i: null, val: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize traversal on array of length ${arr.length}.`,
+  });
+
+  for (let i = 0; i < arr.length; i += 1) {
+    const val = arr[i];
+    output.push(String(val));
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 5,
+      loopCondition: `i < ${arr.length} (${i} < ${arr.length} -> true)`,
+      currentIndex: i,
+      currentElement: val,
+      pointers: { i },
+      variables: { n: arr.length, i, val },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [...output],
+      explanation: `Iteration ${i + 1}: read arr[${i}] = ${val} and append to output.`,
+    });
+  }
+
+  steps.push({
+    stepIndex: steps.length,
+    iteration: arr.length + 1,
+    line: 6,
+    loopCondition: `i < ${arr.length} (${arr.length} < ${arr.length} -> false)`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { n: arr.length, i: arr.length, val: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [...output],
+    explanation: `Loop terminates because i (${arr.length}) == n (${arr.length}). Return output [${output.join(', ')}].`,
+  });
+
+  return {
+    algorithm: 'traversal',
+    title: 'Array Traversal',
+    inputSummary: `arr = [${arr.join(', ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Start: i = 0"] --> B{"i < len(arr)?"}
+  B -- Yes --> C["Read arr[i] & emit"]
+  C --> D["i = i + 1"]
+  D --> B
+  B -- No --> E["Return output"]`,
+    steps,
+    finalResult: `[${output.join(', ')}]`,
+  };
+}
+
+function buildBinarySearchTrace(rawArr: number[], target: number): ExecutionTrace {
+  const arr = [...rawArr].sort((a, b) => a - b);
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def binary_search(arr, target):',
+    '    left, right = 0, len(arr) - 1',
+    '    while left <= right:',
+    '        mid = left + (right - left) // 2',
+    '        if arr[mid] == target: return mid',
+    '        if arr[mid] < target: left = mid + 1',
+    '        else: right = mid - 1',
+    '    return -1',
+  ].join('\n');
+
+  let left = 0;
+  let right = arr.length - 1;
+  let foundIndex = -1;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `left <= right (${left} <= ${right})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: arr.length > 0 ? { left, right } : {},
+    variables: { target, left, right, mid: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize left = ${left}, right = ${right} searching for target = ${target} in sorted array.`,
+  });
+
+  while (left <= right) {
+    iter += 1;
+    const mid = left + Math.floor((right - left) / 2);
+    const val = arr[mid];
+
+    if (val === target) {
+      foundIndex = mid;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 5,
+        loopCondition: `left <= right (${left} <= ${right} -> true)`,
+        currentIndex: mid,
+        currentElement: val,
+        pointers: { left, mid, right },
+        variables: { target, left, right, mid, 'arr[mid]': val },
+        arrayState: [...arr],
+        changedIndices: [mid],
+        output: [`Found at index ${mid}`],
+        explanation: `mid = ${mid}, arr[${mid}] = ${val} == ${target}. Target found! Return ${mid}.`,
+      });
+      break;
+    }
+
+    if (val < target) {
+      const nextLeft = mid + 1;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 6,
+        loopCondition: `left <= right (${left} <= ${right} -> true)`,
+        currentIndex: mid,
+        currentElement: val,
+        pointers: { left, mid, right },
+        variables: { target, left, right, mid, 'arr[mid]': val },
+        arrayState: [...arr],
+        changedIndices: [mid],
+        output: [],
+        explanation: `mid = ${mid}, arr[${mid}] = ${val} < ${target}. Discard left half: set left = ${nextLeft}.`,
+      });
+      left = nextLeft;
+    } else {
+      const nextRight = mid - 1;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 7,
+        loopCondition: `left <= right (${left} <= ${right} -> true)`,
+        currentIndex: mid,
+        currentElement: val,
+        pointers: { left, mid, right },
+        variables: { target, left, right, mid, 'arr[mid]': val },
+        arrayState: [...arr],
+        changedIndices: [mid],
+        output: [],
+        explanation: `mid = ${mid}, arr[${mid}] = ${val} > ${target}. Discard right half: set right = ${nextRight}.`,
+      });
+      right = nextRight;
+    }
+  }
+
+  if (foundIndex === -1) {
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter + 1,
+      line: 8,
+      loopCondition: `left <= right (${left} <= ${right} -> false)`,
+      currentIndex: null,
+      currentElement: null,
+      pointers: {},
+      variables: { target, left, right, mid: null },
+      arrayState: [...arr],
+      changedIndices: [],
+      output: ['Not found (-1)'],
+      explanation: `Search interval exhausted (left ${left} > right ${right}). Return -1.`,
+    });
+  }
+
+  return {
+    algorithm: 'binary_search',
+    title: 'Binary Search',
+    inputSummary: `arr = [${arr.join(', ')}], target = ${target}`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["left = 0, right = n - 1"] --> B{"left <= right?"}
+  B -- Yes --> C["mid = left + (right - left) // 2"]
+  C --> D{"arr[mid] == target?"}
+  D -- Yes --> E["Return mid"]
+  D -- No --> F{"arr[mid] < target?"}
+  F -- Yes --> G["left = mid + 1"]
+  F -- No --> H["right = mid - 1"]
+  G --> B
+  H --> B
+  B -- No --> I["Return -1"]`,
+    steps,
+    finalResult: foundIndex >= 0 ? `Index ${foundIndex}` : '-1 (Not found)',
+  };
+}
+
+function buildReverseTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def reverse_array(arr):',
+    '    left, right = 0, len(arr) - 1',
+    '    while left < right:',
+    '        arr[left], arr[right] = arr[right], arr[left]',
+    '        left += 1',
+    '        right -= 1',
+    '    return arr',
+  ].join('\n');
+
+  let left = 0;
+  let right = arr.length - 1;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `left < right (${left} < ${right})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: arr.length > 0 ? { left, right } : {},
+    variables: { left, right },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize two pointers at ends: left = ${left}, right = ${right}.`,
+  });
+
+  while (left < right) {
+    iter += 1;
+    const lVal = arr[left];
+    const rVal = arr[right];
+    arr[left] = rVal;
+    arr[right] = lVal;
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 4,
+      loopCondition: `left < right (${left} < ${right} -> true)`,
+      currentIndex: left,
+      currentElement: arr[left],
+      pointers: { left, right },
+      variables: { left, right, swapped: `${lVal} <-> ${rVal}` },
+      arrayState: [...arr],
+      changedIndices: [left, right],
+      output: [`Swapped index ${left} and ${right}`],
+      explanation: `Swap arr[${left}] (${lVal}) and arr[${right}] (${rVal}), then move left -> ${left + 1}, right -> ${right - 1}.`,
+    });
+
+    left += 1;
+    right -= 1;
+  }
+
+  steps.push({
+    stepIndex: steps.length,
+    iteration: iter + 1,
+    line: 7,
+    loopCondition: `left < right (${left} < ${right} -> false)`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { left, right },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [`Result: [${arr.join(', ')}]`],
+    explanation: `Pointers met or crossed (left = ${left}, right = ${right}). Reversal complete.`,
+  });
+
+  return {
+    algorithm: 'reverse',
+    title: 'In-Place Array Reversal',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["left = 0, right = n - 1"] --> B{"left < right?"}
+  B -- Yes --> C["Swap arr[left] and arr[right]"]
+  C --> D["left++, right--"]
+  D --> B
+  B -- No --> E["Return reversed arr"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildSlidingWindowTrace(arr: number[], kRaw: number): ExecutionTrace {
+  const k = Math.max(1, Math.min(kRaw, Math.max(1, arr.length)));
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def max_window_sum(arr, k):',
+    '    window_sum = sum(arr[:k])',
+    '    best = window_sum',
+    '    for right in range(k, len(arr)):',
+    '        window_sum += arr[right] - arr[right - k]',
+    '        best = max(best, window_sum)',
+    '    return best',
+  ].join('\n');
+
+  let windowSum = 0;
+  for (let i = 0; i < Math.min(k, arr.length); i += 1) {
+    windowSum += arr[i];
+  }
+  let best = windowSum;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 3,
+    loopCondition: `Initial window [0..${Math.max(0, k - 1)}]`,
+    currentIndex: k - 1,
+    currentElement: arr[k - 1] ?? null,
+    pointers: arr.length > 0 ? { left: 0, right: Math.max(0, k - 1) } : {},
+    variables: { k, windowSum, best },
+    arrayState: [...arr],
+    changedIndices: Array.from({ length: Math.min(k, arr.length) }, (_, idx) => idx),
+    output: [`Initial window sum = ${windowSum}`],
+    explanation: `Compute sum of first ${k} elements: windowSum = ${windowSum}, best = ${best}.`,
+  });
+
+  for (let right = k; right < arr.length; right += 1) {
+    const outIdx = right - k;
+    windowSum += arr[right] - arr[outIdx];
+    best = Math.max(best, windowSum);
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: right - k + 1,
+      line: 6,
+      loopCondition: `right < ${arr.length} (${right} < ${arr.length} -> true)`,
+      currentIndex: right,
+      currentElement: arr[right],
+      pointers: { left: outIdx + 1, right },
+      variables: {
+        k,
+        entering: arr[right],
+        leaving: arr[outIdx],
+        windowSum,
+        best,
+      },
+      arrayState: [...arr],
+      changedIndices: [outIdx, right],
+      output: [`Window [${outIdx + 1}..${right}] sum = ${windowSum}`],
+      explanation: `Slide window right: add arr[${right}] (${arr[right]}), subtract arr[${outIdx}] (${arr[outIdx]}). windowSum = ${windowSum}, best = ${best}.`,
+    });
+  }
+
+  steps.push({
+    stepIndex: steps.length,
+    iteration: Math.max(1, arr.length - k + 1),
+    line: 7,
+    loopCondition: `right < ${arr.length} (false)`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { k, windowSum, best },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [`Max window sum = ${best}`],
+    explanation: `Sliding window complete. Maximum sum of size ${k} is ${best}.`,
+  });
+
+  return {
+    algorithm: 'sliding_window',
+    title: 'Fixed Sliding Window Max Sum',
+    inputSummary: `arr = [${arr.join(', ')}], k = ${k}`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["window_sum = sum(arr[:k]), best = window_sum"] --> B{"right < len(arr)?"}
+  B -- Yes --> C["window_sum += arr[right] - arr[right - k]"]
+  C --> D["best = max(best, window_sum), right++"]
+  D --> B
+  B -- No --> E["Return best"]`,
+    steps,
+    finalResult: String(best),
+  };
+}
+
+function buildLinearSearchTrace(arr: number[], target: number): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def linear_search(arr, target):',
+    '    for i in range(len(arr)):',
+    '        if arr[i] == target:',
+    '            return i',
+    '    return -1',
+  ].join('\n');
+
+  let found = -1;
+  for (let i = 0; i < arr.length; i += 1) {
+    const match = arr[i] === target;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: match ? 4 : 3,
+      loopCondition: `i < ${arr.length} (${i} < ${arr.length} -> true)`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i },
+      variables: { target, i, 'arr[i]': arr[i], match },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: match ? [`Found at index ${i}`] : [],
+      explanation: match
+        ? `arr[${i}] = ${arr[i]} == ${target}. Match found! Return ${i}.`
+        : `arr[${i}] = ${arr[i]} != ${target}. Continue to index ${i + 1}.`,
+    });
+    if (match) {
+      found = i;
+      break;
+    }
+  }
+
+  if (found === -1) {
+    steps.push({
+      stepIndex: steps.length,
+      iteration: arr.length + 1,
+      line: 5,
+      loopCondition: `i < ${arr.length} (false)`,
+      currentIndex: null,
+      currentElement: null,
+      pointers: {},
+      variables: { target, i: arr.length },
+      arrayState: [...arr],
+      changedIndices: [],
+      output: ['Not found (-1)'],
+      explanation: `Checked all elements without finding ${target}. Return -1.`,
+    });
+  }
+
+  return {
+    algorithm: 'linear_search',
+    title: 'Linear Search',
+    inputSummary: `arr = [${arr.join(', ')}], target = ${target}`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["i = 0"] --> B{"i < len(arr)?"}
+  B -- Yes --> C{"arr[i] == target?"}
+  C -- Yes --> D["Return i"]
+  C -- No --> E["i++"]
+  E --> B
+  B -- No --> F["Return -1"]`,
+    steps,
+    finalResult: found >= 0 ? `Index ${found}` : '-1',
+  };
+}
+
+function buildMinMaxTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def find_min_max(arr):',
+    '    min_val = max_val = arr[0]',
+    '    for i in range(1, len(arr)):',
+    '        if arr[i] < min_val: min_val = arr[i]',
+    '        if arr[i] > max_val: max_val = arr[i]',
+    '    return min_val, max_val',
+  ].join('\n');
+
+  let minVal = arr[0] ?? 0;
+  let maxVal = arr[0] ?? 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'Initialize from arr[0]',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { i: 0 } : {},
+    variables: { minVal, maxVal },
+    arrayState: [...arr],
+    changedIndices: arr.length > 0 ? [0] : [],
+    output: [],
+    explanation: `Initialize minVal = ${minVal}, maxVal = ${maxVal} from arr[0].`,
+  });
+
+  for (let i = 1; i < arr.length; i += 1) {
+    const val = arr[i];
+    if (val < minVal) minVal = val;
+    if (val > maxVal) maxVal = val;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i,
+      line: 5,
+      loopCondition: `i < ${arr.length} (${i} < ${arr.length} -> true)`,
+      currentIndex: i,
+      currentElement: val,
+      pointers: { i },
+      variables: { i, val, minVal, maxVal },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [`min=${minVal}, max=${maxVal}`],
+      explanation: `Compare arr[${i}] = ${val}: minVal = ${minVal}, maxVal = ${maxVal}.`,
+    });
+  }
+
+  return {
+    algorithm: 'min_max',
+    title: 'Find Minimum & Maximum',
+    inputSummary: `arr = [${arr.join(', ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["min_val = max_val = arr[0]"] --> B{"i < len(arr)?"}
+  B -- Yes --> C["Update min_val & max_val"]
+  C --> D["i++"]
+  D --> B
+  B -- No --> E["Return (min_val, max_val)"]`,
+    steps,
+    finalResult: `min=${minVal}, max=${maxVal}`,
+  };
+}
+
+function buildPrefixSumsTrace(arr: number[]): ExecutionTrace {
+  const prefix = [0];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def build_prefix(arr):',
+    '    prefix = [0] * (len(arr) + 1)',
+    '    for i in range(len(arr)):',
+    '        prefix[i + 1] = prefix[i] + arr[i]',
+    '    return prefix',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'Initialize prefix[0] = 0',
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { prefix: '[0]' },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: ['prefix = [0]'],
+    explanation: 'Initialize prefix array with leading 0.',
+  });
+
+  for (let i = 0; i < arr.length; i += 1) {
+    const nextVal = prefix[i] + arr[i];
+    prefix.push(nextVal);
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 4,
+      loopCondition: `i < ${arr.length} (${i} < ${arr.length} -> true)`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i },
+      variables: { i, 'arr[i]': arr[i], [`prefix[${i + 1}]`]: nextVal },
+      arrayState: [...prefix],
+      changedIndices: [i + 1],
+      output: [`prefix[${i + 1}] = ${nextVal}`],
+      explanation: `prefix[${i + 1}] = prefix[${i}] (${prefix[i]}) + arr[${i}] (${arr[i]}) = ${nextVal}.`,
+    });
+  }
+
+  return {
+    algorithm: 'prefix_sums',
+    title: 'Prefix Sums',
+    inputSummary: `arr = [${arr.join(', ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["prefix = [0]"] --> B{"i < len(arr)?"}
+  B -- Yes --> C["prefix[i+1] = prefix[i] + arr[i]"]
+  C --> D["i++"]
+  D --> B
+  B -- No --> E["Return prefix"]`,
+    steps,
+    finalResult: `[${prefix.join(', ')}]`,
+  };
+}
+
+function buildKadaneTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def max_subarray(arr):',
+    '    current = best = arr[0]',
+    '    for i in range(1, len(arr)):',
+    '        current = max(arr[i], current + arr[i])',
+    '        best = max(best, current)',
+    '    return best',
+  ].join('\n');
+
+  let current = arr[0] ?? 0;
+  let best = arr[0] ?? 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'Initialize current = best = arr[0]',
+    currentIndex: 0,
+    currentElement: arr[0] ?? null,
+    pointers: { i: 0 },
+    variables: { current, best },
+    arrayState: [...arr],
+    changedIndices: [0],
+    output: [`best = ${best}`],
+    explanation: `Start Kadane's algorithm with current = ${current}, best = ${best}.`,
+  });
+
+  for (let i = 1; i < arr.length; i += 1) {
+    const x = arr[i];
+    current = Math.max(x, current + x);
+    best = Math.max(best, current);
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i,
+      line: 5,
+      loopCondition: `i < ${arr.length} (${i} < ${arr.length} -> true)`,
+      currentIndex: i,
+      currentElement: x,
+      pointers: { i },
+      variables: { i, 'arr[i]': x, current, best },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [`current=${current}, best=${best}`],
+      explanation: `At index ${i} (${x}): current = max(${x}, prev + ${x}) = ${current}, best = ${best}.`,
+    });
+  }
+
+  return {
+    algorithm: 'kadane',
+    title: "Kadane's Maximum Subarray",
+    inputSummary: `arr = [${arr.join(', ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["current = best = arr[0]"] --> B{"i < len(arr)?"}
+  B -- Yes --> C["current = max(arr[i], current + arr[i])"]
+  C --> D["best = max(best, current), i++"]
+  D --> B
+  B -- No --> E["Return best"]`,
+    steps,
+    finalResult: String(best),
+  };
+}
+
+function buildTwoPointersDedupTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr].sort((a, b) => a - b);
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def remove_duplicates(arr):',
+    '    write = 1',
+    '    for read in range(1, len(arr)):',
+    '        if arr[read] != arr[write - 1]:',
+    '            arr[write] = arr[read]',
+    '            write += 1',
+    '    return write',
+  ].join('\n');
+
+  let write = arr.length > 0 ? 1 : 0;
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'Initialize write = 1',
+    currentIndex: 0,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 1 ? { write, read: 1 } : {},
+    variables: { write, read: 1 },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Sorted array: [${arr.join(', ')}]. Start write = ${write}.`,
+  });
+
+  for (let read = 1; read < arr.length; read += 1) {
+    const isUnique = arr[read] !== arr[write - 1];
+    if (isUnique) {
+      arr[write] = arr[read];
+      steps.push({
+        stepIndex: steps.length,
+        iteration: read,
+        line: 5,
+        loopCondition: `read < ${arr.length} (${read} < ${arr.length} -> true)`,
+        currentIndex: read,
+        currentElement: arr[read],
+        pointers: { write, read },
+        variables: { read, write: write + 1, 'arr[read]': arr[read] },
+        arrayState: [...arr],
+        changedIndices: [write],
+        output: [`Unique count = ${write + 1}`],
+        explanation: `arr[${read}] (${arr[read]}) != arr[${write - 1}]. Copy to arr[${write}] and advance write to ${write + 1}.`,
+      });
+      write += 1;
+    } else {
+      steps.push({
+        stepIndex: steps.length,
+        iteration: read,
+        line: 4,
+        loopCondition: `read < ${arr.length} (${read} < ${arr.length} -> true)`,
+        currentIndex: read,
+        currentElement: arr[read],
+        pointers: { write, read },
+        variables: { read, write, 'arr[read]': arr[read] },
+        arrayState: [...arr],
+        changedIndices: [],
+        output: [`Skipped duplicate ${arr[read]}`],
+        explanation: `arr[${read}] (${arr[read]}) == arr[${write - 1}]. Duplicate skipped.`,
+      });
+    }
+  }
+
+  return {
+    algorithm: 'two_pointers',
+    title: 'Two Pointers (Deduplicate Sorted Array)',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["write = 1, read = 1"] --> B{"read < len(arr)?"}
+  B -- Yes --> C{"arr[read] != arr[write - 1]?"}
+  C -- Yes --> D["arr[write] = arr[read], write++"]
+  C -- No --> E["Skip duplicate"]
+  D --> F["read++"]
+  E --> F
+  F --> B
+  B -- No --> G["Return write"]`,
+    steps,
+    finalResult: `${write} unique elements`,
+  };
+}
+
+function buildInsertionTrace(rawArr: number[], indexRaw: number, value: number): ExecutionTrace {
+  const arr = [...rawArr];
+  const index = Math.max(0, Math.min(indexRaw, arr.length));
+  arr.push(0);
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def insert_at(arr, index, value):',
+    '    arr.append(0)',
+    '    for i in range(len(arr) - 1, index, -1):',
+    '        arr[i] = arr[i - 1]',
+    '    arr[index] = value',
+    '    return arr',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `Insert ${value} at index ${index}`,
+    currentIndex: index,
+    currentElement: null,
+    pointers: { index },
+    variables: { index, value },
+    arrayState: [...arr],
+    changedIndices: [arr.length - 1],
+    output: [],
+    explanation: `Append placeholder slot at end of array before shifting elements right.`,
+  });
+
+  for (let i = arr.length - 1; i > index; i -= 1) {
+    arr[i] = arr[i - 1];
+    steps.push({
+      stepIndex: steps.length,
+      iteration: arr.length - i,
+      line: 4,
+      loopCondition: `i > ${index} (${i} > ${index} -> true)`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i, index },
+      variables: { i, index, value },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [`Shifted arr[${i - 1}] -> arr[${i}]`],
+      explanation: `Shift arr[${i - 1}] (${arr[i]}) right to arr[${i}].`,
+    });
+  }
+
+  arr[index] = value;
+  steps.push({
+    stepIndex: steps.length,
+    iteration: steps.length,
+    line: 5,
+    loopCondition: `i > ${index} (false)`,
+    currentIndex: index,
+    currentElement: value,
+    pointers: { index },
+    variables: { index, value },
+    arrayState: [...arr],
+    changedIndices: [index],
+    output: [`Inserted ${value} at index ${index}`],
+    explanation: `Write value ${value} into arr[${index}]. Result: [${arr.join(', ')}].`,
+  });
+
+  return {
+    algorithm: 'insertion',
+    title: 'Array Insertion',
+    inputSummary: `arr = [${rawArr.join(', ')}], index = ${index}, value = ${value}`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Expand array by 1 slot"] --> B{"i > index?"}
+  B -- Yes --> C["arr[i] = arr[i - 1], i--"]
+  C --> B
+  B -- No --> D["arr[index] = value"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildDeletionTrace(rawArr: number[], indexRaw: number): ExecutionTrace {
+  const arr = [...rawArr];
+  const index = Math.max(0, Math.min(indexRaw, Math.max(0, arr.length - 1)));
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def delete_at(arr, index):',
+    '    for i in range(index, len(arr) - 1):',
+    '        arr[i] = arr[i + 1]',
+    '    arr.pop()',
+    '    return arr',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 1,
+    loopCondition: `Delete element at index ${index}`,
+    currentIndex: index,
+    currentElement: arr[index] ?? null,
+    pointers: arr.length > 0 ? { index } : {},
+    variables: { index },
+    arrayState: [...arr],
+    changedIndices: [index],
+    output: [],
+    explanation: `Prepare to delete arr[${index}] (${arr[index]}) by shifting subsequent elements left.`,
+  });
+
+  for (let i = index; i < arr.length - 1; i += 1) {
+    arr[i] = arr[i + 1];
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i - index + 1,
+      line: 3,
+      loopCondition: `i < ${arr.length - 1} (${i} < ${arr.length - 1} -> true)`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i },
+      variables: { i, index },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [`Shifted arr[${i + 1}] -> arr[${i}]`],
+      explanation: `Copy arr[${i + 1}] (${arr[i]}) left into arr[${i}].`,
+    });
+  }
+
+  arr.pop();
+  steps.push({
+    stepIndex: steps.length,
+    iteration: steps.length,
+    line: 4,
+    loopCondition: 'Pop trailing duplicate slot',
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { index, newLength: arr.length },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [`Result: [${arr.join(', ')}]`],
+    explanation: `Pop last element. Deletion complete: [${arr.join(', ')}].`,
+  });
+
+  return {
+    algorithm: 'deletion',
+    title: 'Array Deletion',
+    inputSummary: `arr = [${rawArr.join(', ')}], index = ${index}`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["i = index"] --> B{"i < len(arr) - 1?"}
+  B -- Yes --> C["arr[i] = arr[i + 1], i++"]
+  C --> B
+  B -- No --> D["arr.pop()"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
+  const arr = (input.array && input.array.length > 0 ? input.array : [10, 20, 30, 40]).slice(
+    0,
+    16,
+  );
+
+  switch (input.algorithm) {
+    case 'traversal':
+      return buildTraversalTrace(arr);
+    case 'linear_search':
+      return buildLinearSearchTrace(arr, input.target ?? arr[Math.floor(arr.length / 2)] ?? 30);
+    case 'binary_search':
+      return buildBinarySearchTrace(arr, input.target ?? arr[Math.floor(arr.length / 2)] ?? 30);
+    case 'insertion':
+      return buildInsertionTrace(arr, input.index ?? 1, input.value ?? 99);
+    case 'deletion':
+      return buildDeletionTrace(arr, input.index ?? 1);
+    case 'reverse':
+      return buildReverseTrace(arr);
+    case 'min_max':
+      return buildMinMaxTrace(arr);
+    case 'two_pointers':
+      return buildTwoPointersDedupTrace(arr);
+    case 'sliding_window':
+      return buildSlidingWindowTrace(arr, input.windowSize ?? 3);
+    case 'prefix_sums':
+      return buildPrefixSumsTrace(arr);
+    case 'kadane':
+      return buildKadaneTrace(arr);
+  }
+}
+
+export function validateExecutionTrace(trace: ExecutionTrace): {
+  valid: boolean;
+  errors: string[];
+} {
+  const errors: string[] = [];
+  if (!trace.steps || trace.steps.length === 0) {
+    errors.push('Execution trace contains zero steps.');
+  }
+  for (let i = 0; i < trace.steps.length; i += 1) {
+    const step = trace.steps[i];
+    if (step.stepIndex !== i) {
+      errors.push(`Step ${i} has mismatched stepIndex ${step.stepIndex}.`);
+    }
+    if (step.line < 1) {
+      errors.push(`Step ${i} has invalid line number ${step.line}.`);
+    }
+    if (
+      step.currentIndex !== null &&
+      (step.currentIndex < 0 || step.currentIndex >= step.arrayState.length)
+    ) {
+      errors.push(`Step ${i} currentIndex ${step.currentIndex} is out of bounds.`);
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}

@@ -40,6 +40,26 @@ export function Navbar() {
                   Dashboard
                 </Link>
                 <Link
+                  to="/learn/arrays"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    location.pathname.startsWith('/learn/arrays')
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  Arrays
+                </Link>
+                <Link
+                  to="/playground"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isActive('/playground')
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  Playground
+                </Link>
+                <Link
                   to="/tutor"
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     isActive('/tutor')

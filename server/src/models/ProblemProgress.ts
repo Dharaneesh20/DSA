@@ -1,0 +1,60 @@
+import mongoose, { Schema, type Document, type Types } from 'mongoose';
+
+export interface IProblemProgress extends Document {
+  userId: Types.ObjectId;
+  topicSlug: string;
+  lessonSlug: string;
+  problemSlug: string;
+  status: 'not_started' | 'completed';
+  completedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const problemProgressSchema = new Schema<IProblemProgress>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    topicSlug: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    lessonSlug: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    problemSlug: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: ['not_started', 'completed'],
+      default: 'not_started',
+    },
+    completedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
+
+problemProgressSchema.index(
+  { userId: 1, topicSlug: 1, problemSlug: 1 },
+  { unique: true },
+);
+
+export const ProblemProgress = mongoose.model<IProblemProgress>(
+  'ProblemProgress',
+  problemProgressSchema,
+);

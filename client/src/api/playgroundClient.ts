@@ -1,0 +1,95 @@
+import { getStoredToken } from './authClient';
+
+export type AlgorithmKey =
+  | 'traversal'
+  | 'linear_search'
+  | 'binary_search'
+  | 'insertion'
+  | 'deletion'
+  | 'reverse'
+  | 'min_max'
+  | 'two_pointers'
+  | 'sliding_window'
+  | 'prefix_sums'
+  | 'kadane';
+
+export interface PlaygroundTemplate {
+  algorithm: AlgorithmKey;
+  title: string;
+  defaultArray: number[];
+  defaultTarget?: number;
+  defaultWindowSize?: number;
+  defaultIndex?: number;
+  defaultValue?: number;
+}
+
+export interface ExecutionStep {
+  stepIndex: number;
+  iteration: number;
+  line: number;
+  loopCondition: string;
+  currentIndex: number | null;
+  currentElement: number | null;
+  pointers: Record<string, number>;
+  variables: Record<string, string | number | boolean | null>;
+  arrayState: number[];
+  changedIndices: number[];
+  output: string[];
+  explanation: string;
+}
+
+export interface ExecutionTrace {
+  algorithm: AlgorithmKey;
+  title: string;
+  inputSummary: string;
+  initialArray: number[];
+  referenceCode: string;
+  mermaidFlowchart: string;
+  steps: ExecutionStep[];
+  finalResult: string;
+}
+
+export interface DryRunResponse {
+  ok: boolean;
+  trace: ExecutionTrace;
+  validation: { valid: boolean; errors: string[] };
+  aiSummary: string | null;
+}
+
+async function fetchAuthJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
+  });
+  const data = (await res.json()) as T & { error?: { message?: string } };
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `HTTP ${res.status} ${res.statusText}`);
+  }
+  return data;
+}
+
+export const playgroundClient = {
+  getTemplates(): Promise<{ ok: boolean; templates: PlaygroundTemplate[] }> {
+    return fetchAuthJson('/api/playground/templates');
+  },
+  runDryRun(params: {
+    algorithm?: AlgorithmKey;
+    prompt?: string;
+    array?: number[];
+    target?: number;
+    index?: number;
+    value?: number;
+    windowSize?: number;
+    includeAiSummary?: boolean;
+  }): Promise<DryRunResponse> {
+    return fetchAuthJson('/api/playground/dry-run', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+};

@@ -2,10 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { ArraysCurriculumPage } from './pages/ArraysCurriculumPage';
 import { ConnectionDashboard } from './pages/ConnectionDashboard';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
+import { LessonPage } from './pages/LessonPage';
 import { LoginPage } from './pages/LoginPage';
+import { PlaygroundPage } from './pages/PlaygroundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { TutorPage } from './pages/TutorPage';
 
@@ -32,6 +35,30 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <TutorPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/learn/arrays"
+              element={
+                <ProtectedRoute>
+                  <ArraysCurriculumPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/learn/arrays/:lessonSlug"
+              element={
+                <ProtectedRoute>
+                  <LessonPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/playground"
+              element={
+                <ProtectedRoute>
+                  <PlaygroundPage />
                 </ProtectedRoute>
               }
             />

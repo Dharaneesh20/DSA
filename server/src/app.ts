@@ -4,8 +4,10 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/authRoutes.js';
+import { curriculumRouter } from './routes/curriculumRoutes.js';
 import { dashboardRouter } from './routes/dashboardRoutes.js';
 import { healthRouter } from './routes/healthRoutes.js';
+import { playgroundRouter } from './routes/playgroundRoutes.js';
 import { tutorRouter } from './routes/tutorRoutes.js';
 import { logger } from './utils/logger.js';
 
@@ -36,7 +38,9 @@ export function createApp() {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/curriculum', curriculumRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/playground', playgroundRouter);
   app.use('/api/tutor', tutorRouter);
 
   app.use(notFoundHandler);

@@ -1,0 +1,63 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireAuth, requireMongoConnected } from '../middleware/authMiddleware.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { PLAYGROUND_TEMPLATES, runDryRun } from '../services/dryRunService.js';
+
+export const playgroundRouter = Router();
+
+const dryRunSchema = z.object({
+  algorithm: z
+    .enum([
+      'traversal',
+      'linear_search',
+      'binary_search',
+      'insertion',
+      'deletion',
+      'reverse',
+      'min_max',
+      'two_pointers',
+      'sliding_window',
+      'prefix_sums',
+      'kadane',
+    ])
+    .optional(),
+  prompt: z.string().trim().max(500).optional(),
+  array: z.array(z.number().finite()).min(1).max(16).optional(),
+  target: z.number().finite().optional(),
+  index: z.number().int().min(0).max(15).optional(),
+  value: z.number().finite().optional(),
+  windowSize: z.number().int().min(1).max(16).optional(),
+  includeAiSummary: z.boolean().optional().default(false),
+});
+
+playgroundRouter.use(requireMongoConnected, requireAuth);
+
+playgroundRouter.get('/templates', (_req, res) => {
+  res.json({
+    ok: true,
+    templates: PLAYGROUND_TEMPLATES,
+  });
+});
+
+playgroundRouter.post('/dry-run', async (req, res, next) => {
+  try {
+    const parsed = dryRunSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      throw new AppError(
+        'Invalid dry-run parameters.',
+        400,
+        'VALIDATION_ERROR',
+        parsed.error.flatten().fieldErrors,
+      );
+    }
+
+    const result = await runDryRun(parsed.data);
+    res.json({
+      ok: true,
+      ...result,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
