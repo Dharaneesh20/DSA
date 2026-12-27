@@ -2,6 +2,7 @@ import type {
   BackendHealth,
   DockerProvisionResponse,
   DockerStatus,
+  LeetCodeHealth,
   LmStudioHealth,
   MongoHealth,
   OverallHealthResponse,
@@ -40,6 +41,9 @@ export const healthClient = {
   },
   testSearxng(): Promise<SearxngHealth> {
     return fetchJson<SearxngHealth>('/api/health/searxng');
+  },
+  testLeetCode(): Promise<LeetCodeHealth> {
+    return fetchJson<LeetCodeHealth>('/api/health/leetcode');
   },
   inspectDocker(): Promise<DockerStatus> {
     return fetchJson<DockerStatus>('/api/health/docker');

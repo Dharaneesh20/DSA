@@ -51,20 +51,23 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4 py-12">
       <div className="stack w-full max-w-xl p-7 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7C3AED]">
+            ONBOARDING
+          </div>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-white">
             Create your learning profile
           </h1>
-          <p className="mt-1.5 text-sm text-gray-600">
+          <p className="mt-1 text-xs text-[#A1A1AA]">
             Personalize your starting DSA level and programming language. You can update these
-            anytime from your dashboard.
+            anytime from your Command Center.
           </p>
         </div>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+          <div className="mb-5 rounded-none border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs font-medium text-rose-300">
             {error}
           </div>
         )}
@@ -72,7 +75,7 @@ export function RegisterPage() {
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="reg-username" className="block text-xs font-semibold text-gray-800">
+              <label htmlFor="reg-username" className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Username
               </label>
               <input
@@ -84,12 +87,12 @@ export function RegisterPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="alex_dev"
-                className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-[var(--elevation-1)]"
+                className="mt-1.5 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-white placeholder-[#52525B]"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-email" className="block text-xs font-semibold text-gray-800">
+              <label htmlFor="reg-email" className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Email address
               </label>
               <input
@@ -100,14 +103,14 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-[var(--elevation-1)]"
+                className="mt-1.5 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-white placeholder-[#52525B]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-xs font-semibold text-gray-800">
-              Password <span className="font-normal text-gray-500">(minimum 8 characters)</span>
+            <label htmlFor="reg-password" className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+              Password <span className="font-normal text-[#71717A]">(minimum 8 characters)</span>
             </label>
             <input
               id="reg-password"
@@ -118,12 +121,12 @@ export function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a strong password"
-              className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-[var(--elevation-1)]"
+              className="mt-1.5 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-white placeholder-[#52525B]"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-gray-800">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
               Initial DSA knowledge level
             </span>
             <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -134,14 +137,14 @@ export function RegisterPage() {
                     key={level}
                     type="button"
                     onClick={() => setKnowledgeLevel(level)}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-none border p-3 text-left transition ${
                       selected
-                        ? 'border-[#6366F1] bg-[#EEF2FF] text-gray-900 shadow-[3px_3px_0_#C7D2FE]'
-                        : 'border-[#E0E0E0] bg-white text-gray-800 hover:bg-gray-50'
+                        ? 'border-[#7C3AED] bg-[#7C3AED]/12 text-white'
+                        : 'border-[#262626] bg-[#0B0B0B] text-[#D4D4D8] hover:border-[#3A3A3A]'
                     }`}
                   >
                     <div className="text-xs font-bold">{level}</div>
-                    <div className="mt-1 text-[11px] leading-snug text-gray-600">
+                    <div className="mt-1 text-[11px] leading-snug text-[#71717A]">
                       {LEVEL_HINTS[level]}
                     </div>
                   </button>
@@ -151,7 +154,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-gray-800">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
               Preferred programming language
             </span>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -162,10 +165,10 @@ export function RegisterPage() {
                     key={lang}
                     type="button"
                     onClick={() => setPreferredLanguage(lang)}
-                    className={`rounded-xl border px-4 py-2 font-mono text-xs font-semibold transition ${
+                    className={`rounded-none border px-4 py-2 font-mono text-xs font-semibold transition ${
                       selected
-                        ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#1D4ED8] shadow-[3px_3px_0_#BFDBFE]'
-                        : 'border-[#E0E0E0] bg-white text-gray-800 hover:bg-gray-50'
+                        ? 'border-[#7C3AED] bg-[#7C3AED]/12 text-[#A78BFA]'
+                        : 'border-[#262626] bg-[#0B0B0B] text-[#D4D4D8] hover:border-[#3A3A3A]'
                     }`}
                   >
                     {lang}
@@ -178,15 +181,15 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="button w-full text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            className="button w-full py-2.5 text-xs"
           >
-            {submitting ? 'Creating account...' : 'Create account & enter dashboard'}
+            {submitting ? 'Creating account...' : 'Create account & enter Command Center →'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-gray-600">
+        <p className="mt-6 text-center text-xs text-[#71717A]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-[#4338CA] hover:underline">
+          <Link to="/login" className="font-semibold text-[#A78BFA] hover:underline">
             Sign in
           </Link>
         </p>

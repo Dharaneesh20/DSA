@@ -14,7 +14,7 @@ export function Suggestions({
           key={item}
           type="button"
           onClick={() => onSelect(item)}
-          className="rounded-full border border-[#C7D2FE] bg-white px-3 py-1.5 text-xs font-medium text-[#4338CA] transition hover:bg-[#EEF2FF]"
+          className="rounded-none border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs font-medium text-[#D4D4D8] transition hover:border-[#7C3AED]/50 hover:text-white"
         >
           {item}
         </button>
@@ -32,6 +32,8 @@ interface PromptInputProps {
   includeResearch: boolean;
   onToggleResearch: (checked: boolean) => void;
   placeholder: string;
+  selectedLanguage?: string;
+  selectedModel?: string;
 }
 
 export function PromptInput({
@@ -43,6 +45,8 @@ export function PromptInput({
   includeResearch,
   onToggleResearch,
   placeholder,
+  selectedLanguage,
+  selectedModel,
 }: PromptInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -62,18 +66,30 @@ export function PromptInput({
   }
 
   return (
-    <form onSubmit={handleFormSubmit} className="border-t border-[#E0E0E0] bg-white p-4">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-700">
+    <form onSubmit={handleFormSubmit} className="border-t border-[#1E1E1E] bg-[#0D0D0D] p-4">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1AA]">
         <label className="inline-flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={includeResearch}
             onChange={(e) => onToggleResearch(e.target.checked)}
-            className="rounded border-gray-300 text-[#4F46E5]"
+            className="rounded-none border-[#333333] bg-[#141414] text-[#7C3AED]"
           />
-          <span>Include SearXNG web research (for external references)</span>
+          <span>Include SearXNG web research</span>
         </label>
-        <span className="text-[11px] text-gray-500">Enter to send · Shift+Enter for new line</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#71717A]">
+          {selectedLanguage && (
+            <span className="rounded-none border border-[#262626] bg-[#141414] px-1.5 py-0.5 font-semibold text-[#A78BFA]">
+              {selectedLanguage}
+            </span>
+          )}
+          {selectedModel && (
+            <span className="hidden max-w-[160px] truncate rounded-none border border-[#262626] bg-[#141414] px-1.5 py-0.5 text-[#A1A1AA] sm:inline">
+              {selectedModel}
+            </span>
+          )}
+          <span className="hidden sm:inline">Enter to send · Shift+Enter newline</span>
+        </div>
       </div>
 
       <div className="flex items-end gap-2.5">
@@ -85,13 +101,13 @@ export function PromptInput({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="max-h-36 min-h-[44px] flex-1 resize-y rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500"
+          className="max-h-36 min-h-[44px] flex-1 resize-y rounded-none border border-[#262626] bg-[#141414] px-3.5 py-2.5 text-sm text-white placeholder-[#52525B]"
         />
         {isStreaming ? (
           <button
             type="button"
             onClick={onStop}
-            className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700"
+            className="rounded-none border border-rose-500/40 bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700"
           >
             Stop
           </button>
@@ -99,9 +115,9 @@ export function PromptInput({
           <button
             type="submit"
             disabled={!value.trim()}
-            className="button px-5 py-2.5 text-xs disabled:opacity-50"
+            className="button px-5 py-2.5 text-xs"
           >
-            Send
+            Send →
           </button>
         )}
       </div>

@@ -4,6 +4,7 @@ import { ServiceCard } from '../components/ServiceCard';
 import type {
   BackendHealth,
   DockerStatus,
+  LeetCodeHealth,
   LmStudioHealth,
   MongoHealth,
   SearxngHealth,
@@ -14,6 +15,7 @@ export function ConnectionDashboard() {
   const [mongodb, setMongodb] = useState<MongoHealth | null>(null);
   const [lmStudio, setLmStudio] = useState<LmStudioHealth | null>(null);
   const [searxng, setSearxng] = useState<SearxngHealth | null>(null);
+  const [leetcode, setLeetcode] = useState<LeetCodeHealth | null>(null);
   const [docker, setDocker] = useState<DockerStatus | null>(null);
 
   const [backendError, setBackendError] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export function ConnectionDashboard() {
       setMongodb(data.services.mongodb);
       setLmStudio(data.services.lmStudio);
       setSearxng(data.services.searxng);
+      setLeetcode(data.services.leetcode);
       setDocker(data.docker);
     } catch (err) {
       setBackend(null);
@@ -75,29 +78,34 @@ export function ConnectionDashboard() {
     backend?.status === 'connected' &&
     mongodb?.status === 'connected' &&
     lmStudio?.status === 'connected' &&
-    searxng?.status === 'connected';
+    searxng?.status === 'connected' &&
+    leetcode?.status === 'connected';
 
   return (
-    <div className="px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-6">
         <header className="stack flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-              DSA Mentor — Infrastructure Status
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A78BFA]">
+              INFRASTRUCTURE TELEMETRY
+            </div>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+              Algorythm — Infrastructure Status
             </h1>
-            <p className="mt-1 text-sm text-gray-600">
-              Live verification against Express, MongoDB, LM Studio, and SearXNG.
+            <p className="mt-1 text-xs text-[#A1A1AA]">
+              Live verification against Express, MongoDB, LM Studio, SearXNG, and self-hosted
+              alfa-leetcode-api (Docker).
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`rounded-none border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase ${
                 loadingAll
-                  ? 'border-[#E0E0E0] bg-gray-100 text-gray-700'
+                  ? 'border-[#262626] bg-[#141414] text-[#A1A1AA]'
                   : allConnected
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                    : 'border-amber-300 bg-amber-50 text-amber-800'
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400'
+                    : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
               }`}
             >
               {loadingAll
@@ -110,7 +118,7 @@ export function ConnectionDashboard() {
               type="button"
               onClick={() => void runAllChecks()}
               disabled={loadingAll}
-              className="button px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+              className="button px-4 py-2 text-xs"
             >
               {loadingAll ? 'Checking...' : 'Test All Connections'}
             </button>
@@ -118,7 +126,7 @@ export function ConnectionDashboard() {
         </header>
 
         {backendError && (
-          <div className="card border-rose-300 bg-rose-50 p-4 text-sm text-rose-800">
+          <div className="card border-rose-500/40 bg-rose-950/30 p-4 text-xs text-rose-300">
             <p className="font-bold">Backend Unreachable</p>
             <p className="mt-1">{backendError}</p>
           </div>
@@ -139,10 +147,10 @@ export function ConnectionDashboard() {
             testing={Boolean(testingMap.backend)}
             onTest={() =>
               void testSingle('backend', async () => {
-                setBackendError(null);
                 try {
                   const res = await healthClient.testBackend();
                   setBackend(res);
+                  setBackendError(null);
                 } catch (err) {
                   setBackend(null);
                   setBackendError(err instanceof Error ? err.message : 'Backend check failed.');
@@ -151,23 +159,29 @@ export function ConnectionDashboard() {
             }
           >
             {backend ? (
-              <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
                 <div>
-                  <dt className="text-gray-600">Environment</dt>
-                  <dd className="font-mono font-semibold text-gray-900">{backend.environment}</dd>
+                  <div className="font-mono text-[10px] uppercase text-[#71717A]">Environment</div>
+                  <div className="mt-0.5 font-mono font-semibold text-white">
+                    {backend.environment}
+                  </div>
                 </div>
                 <div>
-                  <dt className="text-gray-600">Uptime</dt>
-                  <dd className="font-mono font-semibold text-gray-900">{backend.uptimeSeconds}s</dd>
+                  <div className="font-mono text-[10px] uppercase text-[#71717A]">Uptime</div>
+                  <div className="mt-0.5 font-mono font-semibold text-white">
+                    {backend.uptimeSeconds}s
+                  </div>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-gray-600">Node Runtime</dt>
-                  <dd className="font-mono font-semibold text-gray-900">{backend.nodeVersion}</dd>
+                  <div className="font-mono text-[10px] uppercase text-[#71717A]">Node Runtime</div>
+                  <div className="mt-0.5 font-mono font-semibold text-white">
+                    {backend.nodeVersion}
+                  </div>
                 </div>
-              </dl>
+              </div>
             ) : (
-              <p className="text-xs text-gray-600">
-                Start the Express server on port 4000 to verify backend health.
+              <p className="text-xs text-[#71717A]">
+                Start the backend server on port 4000 to run health checks.
               </p>
             )}
           </ServiceCard>
@@ -175,88 +189,82 @@ export function ConnectionDashboard() {
           <ServiceCard
             title="MongoDB Community"
             subtitle="Persistent Learning & Progress Store"
-            status={
-              loadingAll && !mongodb
-                ? 'loading'
-                : mongodb?.status ?? (backendError ? 'offline' : 'disconnected')
-            }
+            status={loadingAll && !mongodb ? 'loading' : mongodb?.status ?? 'offline'}
             latencyMs={mongodb?.latencyMs}
             checkedAt={mongodb?.checkedAt}
             testing={Boolean(testingMap.mongodb)}
             onTest={() =>
               void testSingle('mongodb', async () => {
-                const [mongoRes, dockerRes] = await Promise.all([
+                const [m, d] = await Promise.all([
                   healthClient.testMongo(),
                   healthClient.inspectDocker(),
                 ]);
-                setMongodb(mongoRes);
-                setDocker(dockerRes);
+                setMongodb(m);
+                setDocker(d);
               })
             }
           >
             {mongodb && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-700">{mongodb.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
+              <>
+                <p className="text-xs text-[#A1A1AA]">{mongodb.message}</p>
+                <div className="grid grid-cols-2 gap-3 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
                   <div>
-                    <dt className="text-gray-600">State</dt>
-                    <dd className="font-mono font-semibold text-gray-900">{mongodb.readyStateLabel}</dd>
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">State</div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
+                      {mongodb.readyStateLabel}
+                    </div>
                   </div>
                   <div>
-                    <dt className="text-gray-600">Database</dt>
-                    <dd className="font-mono font-semibold text-gray-900">
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">Database</div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
                       {mongodb.database ?? '—'}
-                    </dd>
+                    </div>
                   </div>
-                </dl>
-              </div>
+                </div>
+              </>
             )}
 
             {docker && (
-              <div className="rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
+              <div className="mt-3 space-y-2 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-800">Docker Provisioning</span>
-                  <span className="font-mono text-gray-700">
-                    {docker.daemonRunning
-                      ? docker.containerRunning
-                        ? 'Container Running'
-                        : 'Container Stopped'
-                      : docker.dockerInstalled
-                        ? 'Daemon Offline'
-                        : 'Docker Missing'}
+                  <span className="font-semibold text-white">Docker Provisioning</span>
+                  <span className="font-mono text-[11px] text-[#A1A1AA]">
+                    {docker.containerRunning
+                      ? 'Container Running'
+                      : docker.daemonRunning
+                        ? 'Container Stopped'
+                        : 'Docker Unavailable'}
                   </span>
                 </div>
-                <p className="mt-1 text-gray-600">
-                  Image: <span className="font-mono font-semibold text-gray-900">{docker.imageName}</span> (
+                <div className="font-mono text-[11px] text-[#71717A]">
+                  Image: <span className="text-[#E4E4E7]">{docker.imageName}</span> (
                   {docker.imagePresent ? 'local' : 'not pulled'}) · Volume:{' '}
-                  <span className="font-mono font-semibold text-gray-900">{docker.volumeName}</span>
-                </p>
+                  <span className="text-[#E4E4E7]">{docker.volumeName}</span>
+                </div>
 
                 {docker.daemonRunning && !docker.containerRunning && (
                   <button
                     type="button"
                     onClick={() => void handleApproveProvision()}
                     disabled={provisioning}
-                    className="button mt-3 w-full px-3 py-1.5 text-xs disabled:opacity-50"
+                    className="button mt-2 w-full py-2 text-xs"
                   >
                     {provisioning
-                      ? 'Provisioning MongoDB...'
-                      : docker.imagePresent
-                        ? 'Approve & Start MongoDB Container'
-                        : 'Approve Image Pull & Start MongoDB'}
+                      ? 'Starting MongoDB Container...'
+                      : 'Approve & Start MongoDB Container'}
                   </button>
                 )}
 
-                {docker.instructions.length > 0 && !docker.containerRunning && (
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-gray-600">
+                {provisionFeedback && (
+                  <p className="mt-1 font-medium text-emerald-400">{provisionFeedback}</p>
+                )}
+
+                {docker.instructions.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-[#71717A]">
                     {docker.instructions.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
                   </ul>
-                )}
-
-                {provisionFeedback && (
-                  <p className="mt-2 font-medium text-[#4338CA]">{provisionFeedback}</p>
                 )}
               </div>
             )}
@@ -265,11 +273,7 @@ export function ConnectionDashboard() {
           <ServiceCard
             title="LM Studio"
             subtitle="Local OpenAI-Compatible Inference"
-            status={
-              loadingAll && !lmStudio
-                ? 'loading'
-                : lmStudio?.status ?? (backendError ? 'offline' : 'unreachable')
-            }
+            status={loadingAll && !lmStudio ? 'loading' : lmStudio?.status ?? 'offline'}
             latencyMs={lmStudio?.latencyMs}
             checkedAt={lmStudio?.checkedAt}
             testing={Boolean(testingMap.lmStudio)}
@@ -281,36 +285,40 @@ export function ConnectionDashboard() {
             }
           >
             {lmStudio && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-700">{lmStudio.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
+              <>
+                <p className="text-xs text-[#A1A1AA]">{lmStudio.message}</p>
+                <div className="grid grid-cols-2 gap-3 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
                   <div className="col-span-2">
-                    <dt className="text-gray-600">Loaded AI Model</dt>
-                    <dd className="truncate font-mono font-semibold text-gray-900">
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">
+                      Loaded AI Model
+                    </div>
+                    <div className="mt-0.5 truncate font-mono font-semibold text-[#A78BFA]">
                       {lmStudio.activeModel ?? 'None loaded'}
-                    </dd>
+                    </div>
                   </div>
                   <div>
-                    <dt className="text-gray-600">Context Window</dt>
-                    <dd className="font-mono font-semibold text-gray-900">{lmStudio.contextWindow}</dd>
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">
+                      Context Window
+                    </div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
+                      {lmStudio.contextWindow}
+                    </div>
                   </div>
                   <div>
-                    <dt className="text-gray-600">Max Tokens</dt>
-                    <dd className="font-mono font-semibold text-gray-900">{lmStudio.maxTokens}</dd>
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">Max Tokens</div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
+                      {lmStudio.maxTokens}
+                    </div>
                   </div>
-                </dl>
-              </div>
+                </div>
+              </>
             )}
           </ServiceCard>
 
           <ServiceCard
             title="SearXNG"
             subtitle="Self-Hosted Research & JSON Search"
-            status={
-              loadingAll && !searxng
-                ? 'loading'
-                : searxng?.status ?? (backendError ? 'offline' : 'unreachable')
-            }
+            status={loadingAll && !searxng ? 'loading' : searxng?.status ?? 'offline'}
             latencyMs={searxng?.latencyMs}
             checkedAt={searxng?.checkedAt}
             testing={Boolean(testingMap.searxng)}
@@ -322,23 +330,63 @@ export function ConnectionDashboard() {
             }
           >
             {searxng && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-700">{searxng.message}</p>
-                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] p-3 text-xs">
+              <>
+                <p className="text-xs text-[#A1A1AA]">{searxng.message}</p>
+                <div className="grid grid-cols-2 gap-3 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
                   <div>
-                    <dt className="text-gray-600">JSON Search API</dt>
-                    <dd className="font-mono font-semibold text-gray-900">
-                      {searxng.jsonApiEnabled ? 'Enabled' : 'Unavailable'}
-                    </dd>
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">
+                      JSON Search API
+                    </div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
+                      {searxng.jsonApiEnabled ? 'Enabled' : 'Disabled / Unreachable'}
+                    </div>
                   </div>
                   <div>
-                    <dt className="text-gray-600">Sample Results</dt>
-                    <dd className="font-mono font-semibold text-gray-900">
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">
+                      Sample Results
+                    </div>
+                    <div className="mt-0.5 font-mono font-semibold text-white">
                       {searxng.resultCountSample ?? '—'}
-                    </dd>
+                    </div>
                   </div>
-                </dl>
-              </div>
+                </div>
+              </>
+            )}
+          </ServiceCard>
+
+          <ServiceCard
+            title="LeetCode Monitor (alfa-leetcode-api)"
+            subtitle="Self-Hosted Docker LeetCode Stats API"
+            status={loadingAll && !leetcode ? 'loading' : leetcode?.status ?? 'offline'}
+            latencyMs={leetcode?.latencyMs}
+            checkedAt={leetcode?.checkedAt}
+            testing={Boolean(testingMap.leetcode)}
+            onTest={() =>
+              void testSingle('leetcode', async () => {
+                const res = await healthClient.testLeetCode();
+                setLeetcode(res);
+              })
+            }
+          >
+            {leetcode && (
+              <>
+                <p className="text-xs text-[#A1A1AA]">{leetcode.message}</p>
+                <div className="grid grid-cols-1 gap-2 border border-[#222222] bg-[#0D0D0D] p-3.5 text-xs">
+                  <div>
+                    <div className="font-mono text-[10px] uppercase text-[#71717A]">
+                      Local Docker Endpoint
+                    </div>
+                    <div className="mt-0.5 font-mono font-semibold text-[#A78BFA]">
+                      {leetcode.baseUrl}
+                    </div>
+                  </div>
+                  {leetcode.status !== 'connected' && (
+                    <div className="font-mono text-[11px] text-[#71717A]">
+                      Start locally: <span className="text-[#E4E4E7]">docker compose -f docker/docker-compose.yml up -d alfa-leetcode-api</span>
+                    </div>
+                  )}
+                </div>
+              </>
             )}
           </ServiceCard>
         </div>

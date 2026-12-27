@@ -1,99 +1,98 @@
 @import "tailwindcss";
 
-:root {
-  --layer-surface: #FFFFFF;
-  --layer-canvas: #F5F5F5;
-  --layer-edge: #E0E0E0;
-  --layer-indigo: #6366F1;
-  --layer-blue: #3B82F6;
-  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --elevation-2: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --elevation-3: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  --elevation-4: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-}
-
 @layer base {
-  html {
-    color-scheme: light;
-    scroll-behavior: smooth;
+  :root {
+    color-scheme: dark;
+    --ff-canvas: #09090B;
+    --ff-surface: rgba(18, 18, 22, 0.76);
+    --ff-surface-recessed: rgba(12, 12, 15, 0.82);
+    --ff-surface-elevated: rgba(24, 24, 29, 0.86);
+    --ff-border: #242429;
+    --ff-border-strong: #383842;
+    --ff-text: #F4F4F5;
+    --ff-text-muted: #A1A1AA;
+    --ff-text-subtle: #71717A;
+    --ff-accent: #7C3AED;
+    --ff-accent-hover: #6D28D9;
+    --ff-accent-light: #A78BFA;
+    --ff-accent-soft: rgba(139, 92, 246, 0.14);
+    --ff-accent-border: rgba(139, 92, 246, 0.38);
+    --ff-emerald: #10B981;
   }
 
   body {
-    background: var(--layer-canvas);
-    color: #111827;
-    font-family:
-      Inter,
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      sans-serif;
+    margin: 0;
+    position: relative;
+    min-height: 100vh;
+    background-color: #000000;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIElEQVR42mIUEhJiwAbevXuHVZyJgUQwqmEUDB0AEGAADd8DEPTX6ksAAAAASUVORK5CYII=");
+    background-size: 10px;
+    color: var(--ff-text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  :is(a, button, input, select, textarea, .button, [tabindex]):focus-visible {
+    outline: 2px solid var(--ff-accent-light);
+    outline-offset: 2px;
   }
 }
 
-/* Hard offset shadows draw the two sheets peeking out behind the main surface */
 .stack,
 .glass-surface-elevated {
-  position: relative;
-  border: 1px solid var(--layer-edge);
-  border-radius: 20px;
-  background: var(--layer-surface);
-  box-shadow: -8px -8px 0 #E0E7FF, -16px -16px 0 #C7D2FE, var(--elevation-4);
+  border: 1px solid var(--ff-border);
+  border-radius: 0;
+  background: var(--ff-surface);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 .card,
 .glass-surface {
   position: relative;
-  border: 1px solid var(--layer-edge);
-  border-radius: 12px;
-  background: var(--layer-surface);
-  box-shadow: 4px 4px 0 var(--layer-edge), var(--elevation-1);
-  transition: box-shadow 150ms ease, transform 150ms ease;
+  border: 1px solid var(--ff-border);
+  border-radius: 0;
+  background: var(--ff-surface);
+  backdrop-filter: blur(6px);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.card:hover,
-.glass-surface:hover {
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0 var(--layer-edge), var(--elevation-3);
-}
-
-/* Focus ring on whatever is interactive: links, buttons, focusable cards */
-:is(a, button, .button, [tabindex], input, select, textarea):focus-visible {
-  outline: 3px solid var(--layer-indigo);
-  outline-offset: 3px;
+.card:hover {
+  border-color: var(--ff-border-strong);
 }
 
 .button {
-  padding: 0.75rem 1.25rem;
-  border: 0;
-  border-radius: 12px;
-  background: #4F46E5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ff-accent);
+  border-radius: 0;
+  background: var(--ff-accent);
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: var(--elevation-3);
-  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.button:hover {
-  background: #4338CA;
+.button:hover:not(:disabled) {
+  background: var(--ff-accent-hover);
+  border-color: var(--ff-accent-hover);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   .card,
-  .glass-surface,
   .button {
     transition: none;
-  }
-
-  .card:hover,
-  .glass-surface:hover,
-  .button:hover {
-    transform: none;
   }
 }

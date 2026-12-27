@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler.js';
 import { inspectDockerMongo, provisionMongoContainer } from '../services/dockerService.js';
+import { checkLeetCodeApiHealth } from '../services/leetcodeService.js';
 import { checkLmStudioHealth } from '../services/lmStudioService.js';
 import { checkMongoHealth } from '../services/mongoManager.js';
 import { checkSearxngHealth } from '../services/searxngService.js';
@@ -25,10 +26,11 @@ function getBackendHealth() {
 
 healthRouter.get('/', async (_req, res, next) => {
   try {
-    const [mongodb, lmStudio, searxng, docker] = await Promise.all([
+    const [mongodb, lmStudio, searxng, leetcode, docker] = await Promise.all([
       checkMongoHealth(),
       checkLmStudioHealth(),
       checkSearxngHealth(),
+      checkLeetCodeApiHealth(),
       inspectDockerMongo(),
     ]);
 
@@ -36,7 +38,8 @@ healthRouter.get('/', async (_req, res, next) => {
     const allReady =
       mongodb.status === 'connected' &&
       lmStudio.status === 'connected' &&
-      searxng.status === 'connected';
+      searxng.status === 'connected' &&
+      leetcode.status === 'connected';
 
     res.json({
       ok: true,
@@ -46,6 +49,7 @@ healthRouter.get('/', async (_req, res, next) => {
         mongodb,
         lmStudio,
         searxng,
+        leetcode,
       },
       docker,
     });
@@ -82,6 +86,15 @@ healthRouter.get('/lm-studio', async (_req, res, next) => {
 healthRouter.get('/searxng', async (_req, res, next) => {
   try {
     const result = await checkSearxngHealth();
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+healthRouter.get('/leetcode', async (_req, res, next) => {
+  try {
+    const result = await checkLeetCodeApiHealth();
     res.json({ ok: true, ...result });
   } catch (err) {
     next(err);

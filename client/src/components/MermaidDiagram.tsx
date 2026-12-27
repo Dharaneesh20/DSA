@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 
 mermaid.initialize({
   startOnLoad: false,
-  theme: 'neutral',
+  theme: 'dark',
   securityLevel: 'strict',
   flowchart: { curve: 'basis', useMaxWidth: true },
 });
@@ -41,21 +41,23 @@ export function MermaidDiagram({ chart, title }: { chart: string; title?: string
 
   if (renderError) {
     return (
-      <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-medium text-rose-800">
+      <div className="rounded-none border border-rose-500/40 bg-rose-950/30 p-4 text-xs font-medium text-rose-300">
         Mermaid diagram failed to render: {renderError}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white p-4 shadow-[var(--elevation-1)]">
+    <div className="overflow-x-auto rounded-none border border-[#222222] bg-[#0D0D0D] p-4">
       {title && (
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-600">
+        <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
           {title}
         </div>
       )}
       {rendering && !svg ? (
-        <div className="py-6 text-center text-xs text-gray-500">Rendering diagram...</div>
+        <div className="py-6 text-center font-mono text-xs text-[#71717A]">
+          Rendering diagram...
+        </div>
       ) : (
         <div className="flex justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
       )}

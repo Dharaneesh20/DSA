@@ -33,6 +33,9 @@ const envSchema = z.object({
   SEARXNG_BASE_URL: z.string().url().default('http://127.0.0.1:8080'),
   SEARXNG_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
 
+  LEETCODE_API_BASE_URL: z.string().url().default('http://127.0.0.1:3001'),
+  LEETCODE_API_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(6000),
+
   STORAGE_ROOT: z.string().default('./storage'),
 
   JWT_SECRET: z.string().min(16).default('dsa-mentor-dev-jwt-secret-change-me'),

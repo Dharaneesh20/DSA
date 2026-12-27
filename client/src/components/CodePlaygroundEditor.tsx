@@ -77,7 +77,7 @@ export function CodePlaygroundEditor({
               key={lang}
               type="button"
               onClick={() => onChangeLanguage(lang)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition ${
+              className={`rounded-none border px-2.5 py-1 font-mono text-xs font-semibold transition ${
                 language === lang
                   ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#1D4ED8]'
                   : 'border-[#E0E0E0] bg-white text-gray-700 hover:bg-gray-50'
@@ -92,14 +92,14 @@ export function CodePlaygroundEditor({
           <button
             type="button"
             onClick={() => onChangeCode(defaultCode)}
-            className="rounded-lg border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+            className="rounded-none border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
           >
             Reset Code
           </button>
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="rounded-lg border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+            className="rounded-none border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
           >
             {copied ? 'Copied' : 'Copy Code'}
           </button>

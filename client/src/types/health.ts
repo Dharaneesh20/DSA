@@ -43,6 +43,15 @@ export interface SearxngHealth {
   checkedAt: string;
 }
 
+export interface LeetCodeHealth {
+  service: 'leetcode-api';
+  status: ConnectionState;
+  baseUrl: string;
+  latencyMs: number | null;
+  message: string;
+  checkedAt: string;
+}
+
 export interface DockerStatus {
   dockerInstalled: boolean;
   dockerVersion: string | null;
@@ -68,6 +77,7 @@ export interface OverallHealthResponse {
     mongodb: MongoHealth;
     lmStudio: LmStudioHealth;
     searxng: SearxngHealth;
+    leetcode: LeetCodeHealth;
   };
   docker: DockerStatus;
 }

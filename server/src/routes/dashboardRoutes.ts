@@ -13,6 +13,7 @@ import { LearningProfile } from '../models/LearningProfile.js';
 import { LearningProgress } from '../models/LearningProgress.js';
 import { LessonHistory } from '../models/LessonHistory.js';
 import { UserPreferences } from '../models/UserPreferences.js';
+import { getLeetCodeUserStats } from '../services/leetcodeService.js';
 import { updatePersonaPreferences } from '../services/personaService.js';
 
 export const dashboardRouter = Router();
@@ -23,6 +24,13 @@ const updatePreferencesSchema = z
     preferredLanguage: z.enum(PROGRAMMING_LANGUAGES).optional(),
     preferredExplanationStyle: z.enum(EXPLANATION_STYLES).optional(),
     explanationDepth: z.enum(EXPLANATION_DEPTHS).optional(),
+    leetcodeUsername: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^[a-zA-Z0-9_-]*$/, 'Invalid LeetCode username characters.')
+      .nullable()
+      .optional(),
   })
   .refine((obj) => Object.keys(obj).length > 0, {
     message: 'At least one preference field must be provided.',
@@ -91,6 +99,7 @@ dashboardRouter.get('/', async (req, res, next) => {
         preferredLanguage: preferences.preferredLanguage,
         preferredExplanationStyle: preferences.preferredExplanationStyle,
         explanationDepth: preferences.explanationDepth,
+        leetcodeUsername: preferences.leetcodeUsername ?? null,
       },
       onboarding: {
         isNewStudent: isOnboarding,
@@ -156,9 +165,15 @@ dashboardRouter.patch('/preferences', async (req, res, next) => {
     }
 
     const authUser = req.authUser!;
+    const setPayload = {
+      ...parsed.data,
+      ...(parsed.data.leetcodeUsername !== undefined
+        ? { leetcodeUsername: parsed.data.leetcodeUsername || null }
+        : {}),
+    };
     const updated = await UserPreferences.findOneAndUpdate(
       { userId: authUser.id },
-      { $set: parsed.data },
+      { $set: setPayload },
       { new: true, runValidators: true },
     ).lean();
 
@@ -181,7 +196,39 @@ dashboardRouter.patch('/preferences', async (req, res, next) => {
         preferredLanguage: updated.preferredLanguage,
         preferredExplanationStyle: updated.preferredExplanationStyle,
         explanationDepth: updated.explanationDepth,
+        leetcodeUsername: updated.leetcodeUsername ?? null,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+dashboardRouter.get('/leetcode', async (req, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const preferences = await UserPreferences.findOne({ userId: authUser.id }).lean();
+    if (!preferences) {
+      throw new AppError('Student preferences not found.', 404, 'PREFERENCES_NOT_FOUND');
+    }
+
+    const username = preferences.leetcodeUsername?.trim();
+    if (!username) {
+      res.json({
+        ok: true,
+        configured: false,
+        username: null,
+        stats: null,
+      });
+      return;
+    }
+
+    const stats = await getLeetCodeUserStats(username);
+    res.json({
+      ok: true,
+      configured: true,
+      username,
+      stats,
     });
   } catch (err) {
     next(err);

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Navbar } from './components/Navbar';
+import { AppShell } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { BackgroundPixelStars } from './components/ui/background-pixel-stars';
 import { AuthProvider } from './context/AuthContext';
 import { ArraysCurriculumPage } from './pages/ArraysCurriculumPage';
 import { ConnectionDashboard } from './pages/ConnectionDashboard';
@@ -19,8 +20,8 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-[#F5F5F5] text-[#111827]">
-          <Navbar />
+        <BackgroundPixelStars />
+        <AppShell>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -92,7 +93,7 @@ export function App() {
             <Route path="/status" element={<ConnectionDashboard />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </AppShell>
       </BrowserRouter>
     </AuthProvider>
   );

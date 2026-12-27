@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   DashboardData,
   KnowledgeLevel,
+  LeetCodeMonitorResponse,
   MeResponse,
   ProgrammingLanguage,
   UserPreferences,
@@ -78,6 +79,9 @@ export const authClient = {
   },
   getDashboard(): Promise<DashboardData> {
     return requestJson<DashboardData>('/api/dashboard');
+  },
+  getLeetCodeStats(): Promise<LeetCodeMonitorResponse> {
+    return requestJson<LeetCodeMonitorResponse>('/api/dashboard/leetcode');
   },
   updatePreferences(
     updates: Partial<UserPreferences>,

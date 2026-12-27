@@ -11,10 +11,10 @@ interface StructuredBlockRendererProps {
 }
 
 const CALLOUT_STYLES: Record<'info' | 'tip' | 'warning' | 'mistake', string> = {
-  info: 'border-[#C7D2FE] bg-[#EEF2FF] text-[#312E81]',
-  tip: 'border-emerald-300 bg-emerald-50 text-emerald-950',
-  warning: 'border-amber-300 bg-amber-50 text-amber-950',
-  mistake: 'border-rose-300 bg-rose-50 text-rose-950',
+  info: 'border-[#7C3AED]/35 bg-[#130E1D] text-[#E4E4E7]',
+  tip: 'border-emerald-500/35 bg-emerald-950/20 text-emerald-200',
+  warning: 'border-amber-500/35 bg-amber-950/20 text-amber-200',
+  mistake: 'border-rose-500/35 bg-rose-950/20 text-rose-200',
 };
 
 export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlockRendererProps) {
@@ -29,20 +29,20 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
             const content = renderInlineMarkdown(block.text);
             if (block.level === 2) {
               return (
-                <h2 key={idx} className="mt-3 text-base font-bold text-[#4338CA]">
+                <h2 key={idx} className="mt-3 text-base font-bold text-[#A78BFA]">
                   {content}
                 </h2>
               );
             }
             if (block.level === 3) {
               return (
-                <h3 key={idx} className="mt-2.5 text-sm font-bold text-gray-900">
+                <h3 key={idx} className="mt-2.5 text-sm font-bold text-white">
                   {content}
                 </h3>
               );
             }
             return (
-              <h4 key={idx} className="mt-2 text-xs font-bold uppercase tracking-wider text-gray-700">
+              <h4 key={idx} className="mt-2 font-mono text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
                 {content}
               </h4>
             );
@@ -50,7 +50,7 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
 
           case 'bullet_list':
             return (
-              <ul key={idx} className="list-disc space-y-1.5 pl-5 text-sm text-gray-800">
+              <ul key={idx} className="list-disc space-y-1.5 pl-5 text-sm text-[#D4D4D8]">
                 {block.items.map((item, i) => (
                   <li key={i} className="leading-relaxed">
                     {renderInlineMarkdown(item)}
@@ -61,7 +61,7 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
 
           case 'numbered_list':
             return (
-              <ol key={idx} className="list-decimal space-y-1.5 pl-5 text-sm text-gray-800">
+              <ol key={idx} className="list-decimal space-y-1.5 pl-5 text-sm text-[#D4D4D8]">
                 {block.items.map((item, i) => (
                   <li key={i} className="leading-relaxed">
                     {renderInlineMarkdown(item)}
@@ -84,7 +84,7 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
             return (
               <div
                 key={idx}
-                className={`rounded-xl border p-4 text-xs leading-relaxed ${CALLOUT_STYLES[block.variant]}`}
+                className={`rounded-none border p-4 text-xs leading-relaxed ${CALLOUT_STYLES[block.variant]}`}
               >
                 <div className="font-bold">{block.title}</div>
                 <div className="mt-1.5">
@@ -97,7 +97,7 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
             return (
               <div
                 key={idx}
-                className="overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white shadow-[var(--elevation-1)]"
+                className="overflow-x-auto rounded-none border border-[#E0E0E0] bg-white shadow-[var(--elevation-1)]"
               >
                 <table className="w-full border-collapse text-left text-xs">
                   <thead className="bg-[#F5F5F5] text-gray-900">
@@ -140,7 +140,7 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
             ) : (
               <div
                 key={idx}
-                className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] p-4 text-xs text-gray-700"
+                className="rounded-none border border-[#E0E0E0] bg-[#F5F5F5] p-4 text-xs text-gray-700"
               >
                 Interactive visualization ({block.visualizationType}: {block.algorithm}) is
                 available in the Interactive Playground.
@@ -153,13 +153,13 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
                 {block.entries.map((entry) => (
                   <div
                     key={entry.metric}
-                    className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] p-3.5"
+                    className="rounded-none border border-[#222222] bg-[#0D0D0D] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-gray-700">{entry.metric}</span>
-                      <span className="font-mono font-bold text-[#4338CA]">{entry.notation}</span>
+                      <span className="font-semibold text-[#A1A1AA]">{entry.metric}</span>
+                      <span className="font-mono font-bold text-[#A78BFA]">{entry.notation}</span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-700">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#D4D4D8]">
                       {entry.reasoning}
                     </p>
                   </div>
@@ -171,17 +171,17 @@ export function StructuredBlockRenderer({ blocks, dryRunTrace }: StructuredBlock
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] p-4 text-xs"
+                className="rounded-none border border-[#222222] bg-[#0D0D0D] p-4 text-xs"
               >
                 <a
                   href={block.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm font-bold text-gray-900 underline decoration-gray-300 hover:text-[#4338CA]"
+                  className="text-sm font-bold text-white underline decoration-[#333333] hover:text-[#A78BFA]"
                 >
                   #{block.recommendedOrder} {block.title} ({block.difficulty}) ↗
                 </a>
-                <p className="mt-1 text-gray-600">Concept: {block.relatedConcept}</p>
+                <p className="mt-1 text-[#A1A1AA]">Concept: {block.relatedConcept}</p>
               </div>
             );
         }

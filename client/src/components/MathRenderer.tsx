@@ -341,7 +341,7 @@ export function MathRenderer({ latex, display = false }: MathRendererProps) {
 
   if (display) {
     return (
-      <div className="my-3 overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white px-4 py-3 text-center text-base text-gray-900 shadow-[var(--elevation-1)]">
+      <div className="my-3 overflow-x-auto rounded-none border border-[#E0E0E0] bg-white px-4 py-3 text-center text-base text-gray-900 shadow-[var(--elevation-1)]">
         {m('math', { display: 'block' }, row)}
       </div>
     );

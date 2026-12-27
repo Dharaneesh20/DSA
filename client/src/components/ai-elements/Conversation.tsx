@@ -53,7 +53,7 @@ export function Conversation({ children, isStreaming, scrollKey, className = '' 
           type="button"
           onClick={() => scrollToBottom(true)}
           aria-label="Scroll to bottom"
-          className="absolute bottom-4 right-5 rounded-full border border-[#C7D2FE] bg-white px-3 py-1.5 text-xs font-semibold text-[#4338CA] shadow-[var(--elevation-3)] transition hover:bg-[#EEF2FF]"
+          className="absolute bottom-4 right-5 rounded-none border border-[#7C3AED]/40 bg-[#141414] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#A78BFA] shadow-lg transition hover:bg-[#1C1C1C]"
         >
           ↓ Latest messages
         </button>

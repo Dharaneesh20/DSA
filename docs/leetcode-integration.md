@@ -1,12 +1,56 @@
-# LeetCode Integration Investigation & Fallback Policy
+# LeetCode Monitor Integration (Self-Hosted Docker `alfa-leetcode-api`)
 
-## Findings
+Algorythm integrates live LeetCode user statistics using a **self-hosted Docker container** built from [`alfaarghya/alfa-leetcode-api`](https://github.com/alfaarghya/alfa-leetcode-api) instead of relying on public `onrender.com` deployments.
 
-1. **No Official Public API**: LeetCode does not offer an official public REST/GraphQL developer API, OAuth flow, or documented third-party integration program.
-2. **Terms of Service & Anti-Abuse**: Unofficial community wrappers rely on reverse-engineered internal GraphQL endpoints (`leetcode.com/graphql`) or extracting browser session cookies (`LEETCODE_SESSION`, `csrftoken`), which is unsupported and risks rate limiting or account suspension under automated-access restrictions.
-3. **Compliance Decision**: In accordance with DSA Mentor's application principles (*"Implement only integrations that are technically available and compliant with their terms"* and *"Never pretend that an external integration is working when it isn't"*), automated LeetCode account syncing and scraping are **intentionally omitted**.
+---
 
-## Implemented Compliant Fallback
+## 1. Docker Setup
 
-- **Verified External Links**: Every curriculum lesson includes curated, canonical LeetCode problem URLs (`https://leetcode.com/problems/<slug>/`) with verified titles, difficulties, related concepts, and recommended order.
-- **Manual Progress & Attempt Tracking**: Students record their own solved status (`Mark Solved`) and practice attempts (`Log Attempt`: Passed / Failed, duration, mistake tag) directly in MongoDB (`ProblemProgress` & `PerformanceEvent`), feeding the Phase 5 analytics engine without fabricating submissions or stats.
+Defined in [`docker/docker-compose.yml`](../docker/docker-compose.yml):
+
+```yaml
+  alfa-leetcode-api:
+    build:
+      context: https://github.com/alfaarghya/alfa-leetcode-api.git
+    image: ${LEETCODE_DOCKER_IMAGE:-algorythm-alfa-leetcode-api:local}
+    container_name: ${LEETCODE_CONTAINER_NAME:-algorythm-leetcode-api}
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+    ports:
+      - "127.0.0.1:3001:3000"
+```
+
+Start the container locally:
+
+```bash
+docker compose -f docker/docker-compose.yml up -d alfa-leetcode-api
+```
+
+Verify it responds on `http://127.0.0.1:3001`.
+
+---
+
+## 2. Backend Service & Endpoints
+
+- **Environment**: `LEETCODE_API_BASE_URL=http://127.0.0.1:3001`, `LEETCODE_API_TIMEOUT_MS=6000` in [`server/src/config/env.ts`](../server/src/config/env.ts).
+- **Service** ([`server/src/services/leetcodeService.ts`](../server/src/services/leetcodeService.ts)):
+  - `checkLeetCodeApiHealth()`: probes `GET /` on the local Docker service.
+  - `getLeetCodeUserStats(username)`: fetches:
+    - `GET /:username` (profile, ranking, reputation)
+    - `GET /:username/solved` (`solvedProblem`, `easySolved`, `mediumSolved`, `hardSolved`)
+    - `GET /:username/acSubmission?limit=5` (recent accepted submissions)
+- **Routes**:
+  - `GET /api/health` & `GET /api/health/leetcode`: reports live container health on `/status`.
+  - `PATCH /api/dashboard/preferences`: saves `leetcodeUsername` to `UserPreferences` in MongoDB.
+  - `GET /api/dashboard/leetcode`: returns `{ configured: false }` when no username is set, or live `LeetCodeUserStats` when configured.
+
+---
+
+## 3. UI & Integrity Guarantees
+
+- **Profile (`/profile`)**: Students can set, update, or disconnect their `leetcodeUsername`.
+- **Command Center (`/dashboard`)**:
+  - When unconfigured, displays a **LeetCode Not Configured** prompt with inline username setup and a link to Profile.
+  - When configured, displays real Total Solved, Easy / Medium / Hard counts, Global Ranking, and recent accepted submissions.
+- **No Fabricated Data**: If the Docker container is stopped or the username does not exist, Algorythm displays an honest error state instead of mock statistics.

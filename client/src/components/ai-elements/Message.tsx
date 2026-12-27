@@ -51,21 +51,21 @@ export function MessageActions({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-gray-600">
+    <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#A1A1AA]">
       {strategyUsed && (
-        <span className="rounded-md border border-[#E0E0E0] bg-white px-2 py-0.5 font-medium capitalize text-gray-700">
+        <span className="rounded-none border border-[#262626] bg-[#141414] px-2 py-0.5 uppercase text-[#A1A1AA]">
           {strategyUsed}
         </span>
       )}
 
       {status === 'cancelled' && (
-        <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+        <span className="rounded-none border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 uppercase text-amber-300">
           Stopped
         </span>
       )}
 
       {status === 'failed' && (
-        <span className="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 font-medium text-rose-800">
+        <span className="rounded-none border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 uppercase text-rose-400">
           Interrupted
         </span>
       )}
@@ -74,7 +74,7 @@ export function MessageActions({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="rounded-md border border-[#E0E0E0] bg-white px-2 py-0.5 font-medium text-gray-700 hover:bg-gray-100"
+          className="rounded-none border border-[#262626] bg-[#141414] px-2 py-0.5 uppercase text-[#D4D4D8] hover:border-[#3A3A3A] hover:text-white"
         >
           {copied ? 'Copied' : 'Copy'}
         </button>
@@ -84,7 +84,7 @@ export function MessageActions({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 hover:bg-rose-100"
+          className="rounded-none border border-rose-500/40 bg-rose-950/30 px-2 py-0.5 font-semibold uppercase text-rose-300 hover:bg-rose-950/50"
         >
           Retry
         </button>
@@ -94,7 +94,7 @@ export function MessageActions({
         <button
           type="button"
           onClick={onRegenerate}
-          className="rounded-md border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 font-semibold text-[#4338CA] hover:bg-indigo-100"
+          className="rounded-none border border-[#7C3AED]/40 bg-[#7C3AED]/12 px-2 py-0.5 font-semibold uppercase text-[#A78BFA] hover:bg-[#7C3AED]/20"
         >
           Regenerate
         </button>
@@ -105,7 +105,7 @@ export function MessageActions({
           <button
             type="button"
             onClick={() => onFeedback(true)}
-            className="font-semibold text-emerald-700 hover:underline"
+            className="font-semibold uppercase text-emerald-400 hover:underline"
           >
             Helpful
           </button>
@@ -113,14 +113,14 @@ export function MessageActions({
           <button
             type="button"
             onClick={() => onFeedback(false)}
-            className="font-semibold text-rose-700 hover:underline"
+            className="font-semibold uppercase text-rose-400 hover:underline"
           >
-            Try another style
+            Switch Style
           </button>
         </span>
       )}
 
-      {feedbackSent && <span className="font-semibold text-emerald-700">Preference recorded</span>}
+      {feedbackSent && <span className="font-semibold uppercase text-emerald-400">Recorded</span>}
     </div>
   );
 }

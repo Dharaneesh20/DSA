@@ -14,6 +14,17 @@ services:
       retries: 5
       start_period: 15s
 
+  alfa-leetcode-api:
+    build:
+      context: https://github.com/alfaarghya/alfa-leetcode-api.git
+    image: ${LEETCODE_DOCKER_IMAGE:-algorythm-alfa-leetcode-api:local}
+    container_name: ${LEETCODE_CONTAINER_NAME:-algorythm-leetcode-api}
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+    ports:
+      - "127.0.0.1:3001:3000"
+
 volumes:
   dsa_mentor_mongo_data:
     name: ${MONGO_VOLUME_NAME:-dsa_mentor_mongo_data}

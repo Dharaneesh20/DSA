@@ -188,6 +188,20 @@ async function fetchAuthJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const curriculumClient = {
+  async getPublicCatalog(): Promise<{
+    ok: boolean;
+    categories: CurriculumCategoryMeta[];
+    topics: Array<
+      Omit<TopicCatalogItem, 'unlocked' | 'completedLessons' | 'completionPercent' | 'solvedProblems'>
+    >;
+  }> {
+    const res = await fetch('/api/curriculum/public');
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status} ${res.statusText}`);
+    }
+    return data;
+  },
   getAllTopics(): Promise<{
     ok: boolean;
     categories: CurriculumCategoryMeta[];

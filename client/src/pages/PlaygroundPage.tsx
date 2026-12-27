@@ -8,6 +8,7 @@ import {
 } from '../api/playgroundClient';
 import { CodePlaygroundEditor } from '../components/CodePlaygroundEditor';
 import { DryRunVisualizer } from '../components/DryRunVisualizer';
+import { PageHeader, SurfaceCard } from '../components/ui/Primitives';
 import { useAuth } from '../context/AuthContext';
 import type { ProgrammingLanguage } from '../types/auth';
 
@@ -142,57 +143,53 @@ export function PlaygroundPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      <section className="stack space-y-4 p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#4338CA]">
-              Interactive Code Playground &amp; Dry Run Engine
-            </span>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
-              Step-by-Step Visual Execution
-            </h1>
-          </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow="Interactive Code Playground"
+        title="Step-by-Step Visual Execution"
+        description="Deterministic algorithm traces paired with Monaco Editor and live variable inspection."
+        actions={
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-none border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs font-medium text-[#A1A1AA]">
             <input
               type="checkbox"
               checked={includeAiSummary}
               onChange={(e) => setIncludeAiSummary(e.target.checked)}
-              className="rounded border-gray-300 text-[#4F46E5]"
+              className="rounded-none border-[#333333] text-[#7C3AED]"
             />
-            <span>Include LM Studio AI walkthrough summary</span>
+            <span>LM Studio walkthrough summary</span>
           </label>
-        </div>
+        }
+      />
 
+      <SurfaceCard className="space-y-4 p-5">
         <form onSubmit={handlePromptDryRun} className="flex flex-col gap-2.5 sm:flex-row">
           <input
             type="text"
             aria-label="Dry run prompt"
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
-            placeholder='Ask for a dry run, e.g. "dry run binary search on [4, 10, 18, 25, 33] for 25"'
-            className="flex-1 rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500"
+            placeholder='Describe a dry run, e.g. "dry run binary search on [4, 10, 18, 25, 33] for 25"'
+            className="flex-1 rounded-none border border-[#262626] bg-[#0B0B0B] px-3.5 py-2 text-sm text-white placeholder-[#52525B]"
           />
           <button
             type="submit"
             disabled={loading || !promptInput.trim()}
-            className="button px-5 py-2.5 text-xs disabled:opacity-50"
+            className="button px-4 py-2 text-xs"
           >
             Run AI Dry Run
           </button>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 border-t border-[#E0E0E0] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 border-t border-[#1E1E1E] pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label htmlFor="pg-algo" className="block text-[11px] font-semibold text-gray-700">
+            <label htmlFor="pg-algo" className="block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
               Algorithm
             </label>
             <select
               id="pg-algo"
               value={algorithm}
               onChange={(e) => handleTemplateChange(e.target.value as AlgorithmKey)}
-              className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 text-xs font-medium text-gray-900"
+              className="mt-1 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-3 py-2 text-xs font-medium text-white"
             >
               {templates.map((t) => (
                 <option key={t.algorithm} value={t.algorithm}>
@@ -203,21 +200,21 @@ export function PlaygroundPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="pg-array" className="block text-[11px] font-semibold text-gray-700">
-              Sample Array (comma-separated)
+            <label htmlFor="pg-array" className="block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+              Sample Input (comma-separated)
             </label>
             <input
               id="pg-array"
               type="text"
               value={arrayInput}
               onChange={(e) => setArrayInput(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-xs text-gray-900"
+              className="mt-1 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-3 py-2 font-mono text-xs text-white"
             />
           </div>
 
           {(algorithm === 'binary_search' || algorithm === 'linear_search') && (
             <div>
-              <label htmlFor="pg-target" className="block text-[11px] font-semibold text-gray-700">
+              <label htmlFor="pg-target" className="block text-[11px] font-medium text-[#52525B]">
                 Target Value
               </label>
               <input
@@ -225,14 +222,14 @@ export function PlaygroundPage() {
                 type="number"
                 value={targetInput}
                 onChange={(e) => setTargetInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-xs text-gray-900"
+                className="mt-1 w-full rounded-none border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-mono text-xs text-[#18181B]"
               />
             </div>
           )}
 
           {algorithm === 'sliding_window' && (
             <div>
-              <label htmlFor="pg-win" className="block text-[11px] font-semibold text-gray-700">
+              <label htmlFor="pg-win" className="block text-[11px] font-medium text-[#52525B]">
                 Window Size (k)
               </label>
               <input
@@ -241,14 +238,14 @@ export function PlaygroundPage() {
                 min={1}
                 value={windowInput}
                 onChange={(e) => setWindowInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-xs text-gray-900"
+                className="mt-1 w-full rounded-none border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-mono text-xs text-[#18181B]"
               />
             </div>
           )}
 
           {(algorithm === 'insertion' || algorithm === 'deletion') && (
             <div>
-              <label htmlFor="pg-idx" className="block text-[11px] font-semibold text-gray-700">
+              <label htmlFor="pg-idx" className="block text-[11px] font-medium text-[#52525B]">
                 Index
               </label>
               <input
@@ -257,14 +254,14 @@ export function PlaygroundPage() {
                 min={0}
                 value={indexInput}
                 onChange={(e) => setIndexInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-xs text-gray-900"
+                className="mt-1 w-full rounded-none border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-mono text-xs text-[#18181B]"
               />
             </div>
           )}
 
           {algorithm === 'insertion' && (
             <div>
-              <label htmlFor="pg-val" className="block text-[11px] font-semibold text-gray-700">
+              <label htmlFor="pg-val" className="block text-[11px] font-medium text-[#52525B]">
                 Insert Value
               </label>
               <input
@@ -272,7 +269,7 @@ export function PlaygroundPage() {
                 type="number"
                 value={valueInput}
                 onChange={(e) => setValueInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-xs text-gray-900"
+                className="mt-1 w-full rounded-none border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 font-mono text-xs text-[#18181B]"
               />
             </div>
           )}
@@ -282,16 +279,16 @@ export function PlaygroundPage() {
               type="button"
               onClick={() => void executeDryRun({})}
               disabled={loading}
-              className="button w-full px-4 py-2 text-xs disabled:opacity-50"
+              className="button w-full px-4 py-2 text-xs"
             >
               {loading ? 'Generating Trace...' : 'Generate Dry Run'}
             </button>
           </div>
         </div>
-      </section>
+      </SurfaceCard>
 
       {error && (
-        <div className="card border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        <div className="rounded-none border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
           {error}
         </div>
       )}
@@ -316,10 +313,10 @@ export function PlaygroundPage() {
               onStepChange={setHighlightedLine}
             />
           ) : (
-            <div className="card p-8 text-sm text-gray-600">
+            <SurfaceCard className="p-8 text-sm text-[#52525B]">
               Select an algorithm and click &ldquo;Generate Dry Run&rdquo; to step through the
               execution trace.
-            </div>
+            </SurfaceCard>
           )}
         </div>
       </div>

@@ -4,20 +4,30 @@ import {
   curriculumClient,
   type PracticeCatalogProblem,
 } from '../api/curriculumClient';
+import { ExternalLinkIcon, SearchIcon } from '../components/ui/Icons';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  StatusBadge,
+  SurfaceCard,
+} from '../components/ui/Primitives';
 
 const DIFFICULTIES = ['All', 'Easy', 'Medium', 'Hard'] as const;
 const STATUS_FILTERS = ['All', 'Solved', 'Unsolved'] as const;
 
-const DIFFICULTY_BADGES: Record<string, string> = {
-  Easy: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  Medium: 'border-amber-300 bg-amber-50 text-amber-800',
-  Hard: 'border-rose-300 bg-rose-50 text-rose-800',
+const DIFFICULTY_TONE: Record<string, 'emerald' | 'amber' | 'rose'> = {
+  Easy: 'emerald',
+  Medium: 'amber',
+  Hard: 'rose',
 };
 
 export function PracticePage() {
   const [problems, setProblems] = useState<PracticeCatalogProblem[]>([]);
   const [difficultyFilter, setDifficultyFilter] = useState<(typeof DIFFICULTIES)[number]>('All');
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
   const [savingSlug, setSavingSlug] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,161 +90,162 @@ export function PracticePage() {
     if (difficultyFilter !== 'All' && p.difficulty !== difficultyFilter) return false;
     if (statusFilter === 'Solved' && p.status !== 'completed') return false;
     if (statusFilter === 'Unsolved' && p.status === 'completed') return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.relatedConcept.toLowerCase().includes(q) ||
+        p.lessonTitle.toLowerCase().includes(q)
+      );
+    }
     return true;
   });
 
-  if (loading && problems.length === 0) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="card p-8 text-sm text-gray-700">Loading practice problems...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="card border-rose-300 bg-rose-50 p-6 text-sm text-rose-800">{error}</div>
-      </div>
-    );
-  }
+  if (loading && problems.length === 0) return <LoadingState message="Loading practice problems..." />;
+  if (error) return <ErrorState message={error} />;
 
   const solvedCount = problems.filter((p) => p.status === 'completed').length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      <header className="stack flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-            Practice Workspace · Verified LeetCode Links
-          </span>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-            DSA Practice Problems &amp; Notes
-          </h1>
-          <p className="mt-1 text-xs text-gray-600">
-            Manual completion tracking and personal notes. No synthetic submission stats.
-          </p>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow="Practice Workspace"
+        title="DSA Practice Problems & Notes"
+        description="Verified LeetCode problems mapped to your curriculum with manual completion tracking and personal notes."
+        actions={
+          <StatusBadge tone="emerald">
+            {solvedCount}/{problems.length} solved
+          </StatusBadge>
+        }
+      />
+
+      <SurfaceCard className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#71717A]" />
+          <input
+            type="text"
+            aria-label="Search practice problems"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by title, pattern, or lesson..."
+            className="w-full rounded-none border border-[#262626] bg-[#0B0B0B] py-2 pl-9 pr-3 text-xs text-white placeholder-[#52525B]"
+          />
         </div>
 
-        <div className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-center">
-          <div className="text-[11px] font-medium text-gray-600">Solved</div>
-          <div className="font-mono text-base font-bold text-emerald-700">
-            {solvedCount}/{problems.length}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            {DIFFICULTIES.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDifficultyFilter(d)}
+                className={`rounded-none border px-2.5 py-1 text-xs font-medium transition ${
+                  difficultyFilter === d
+                    ? 'border-[#7C3AED] bg-[#7C3AED]/12 font-semibold text-[#A78BFA]'
+                    : 'border-[#262626] bg-[#0B0B0B] text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStatusFilter(s)}
+                className={`rounded-none border px-2.5 py-1 text-xs font-medium transition ${
+                  statusFilter === s
+                    ? 'border-[#7C3AED] bg-[#7C3AED]/12 font-semibold text-[#A78BFA]'
+                    : 'border-[#262626] bg-[#0B0B0B] text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
           </div>
         </div>
-      </header>
+      </SurfaceCard>
 
-      <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-gray-700">Difficulty:</span>
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setDifficultyFilter(d)}
-              className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                difficultyFilter === d
-                  ? 'border-[#6366F1] bg-[#EEF2FF] text-[#4338CA]'
-                  : 'border-[#E0E0E0] bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-gray-700">Status:</span>
-          {STATUS_FILTERS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                statusFilter === s
-                  ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'border-[#E0E0E0] bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        {filtered.map((prob) => {
-          const solved = prob.status === 'completed';
-          return (
-            <div key={`${prob.lessonSlug}-${prob.slug}`} className="card p-5">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={prob.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-base font-bold text-gray-900 underline decoration-gray-300 underline-offset-4 hover:text-[#4338CA]"
-                    >
-                      {prob.title} ↗
-                    </a>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                        DIFFICULTY_BADGES[prob.difficulty]
-                      }`}
-                    >
-                      {prob.difficulty}
-                    </span>
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="No matching problems"
+          description="Try clearing your search query or adjusting the difficulty and status filters."
+        />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((prob) => {
+            const solved = prob.status === 'completed';
+            return (
+              <SurfaceCard key={`${prob.lessonSlug}-${prob.slug}`} className="p-5">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={prob.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-white hover:text-[#A78BFA] hover:underline"
+                      >
+                        <span>{prob.title}</span>
+                        <ExternalLinkIcon className="h-3.5 w-3.5 text-[#71717A]" />
+                      </a>
+                      <StatusBadge tone={DIFFICULTY_TONE[prob.difficulty] ?? 'neutral'}>
+                        {prob.difficulty}
+                      </StatusBadge>
+                    </div>
+                    <p className="mt-1 text-xs text-[#A1A1AA]">
+                      Lesson:{' '}
+                      <Link
+                        to={`/learn/${prob.topicSlug}/${prob.lessonSlug}`}
+                        className="font-medium text-[#A78BFA] hover:underline"
+                      >
+                        {prob.lessonTitle}
+                      </Link>{' '}
+                      · Pattern: {prob.relatedConcept}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-gray-600">
-                    Lesson:{' '}
-                    <Link
-                      to={`/learn/${prob.topicSlug}/${prob.lessonSlug}`}
-                      className="font-semibold text-[#4338CA] hover:underline"
-                    >
-                      {prob.lessonTitle}
-                    </Link>{' '}
-                    · Pattern: {prob.relatedConcept}
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleStatus(prob)}
+                    className={`shrink-0 rounded-none border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      solved
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                        : 'border-[#262626] bg-[#141414] text-[#E4E4E7] hover:border-[#3A3A3A]'
+                    }`}
+                  >
+                    {solved ? 'Completed' : 'Mark Completed'}
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleToggleStatus(prob)}
-                  className={`shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
-                    solved
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                      : 'border-[#E0E0E0] bg-white text-gray-800 hover:bg-gray-50'
-                  }`}
-                >
-                  {solved ? '✓ Completed' : 'Mark Completed'}
-                </button>
-              </div>
-
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="text"
-                  aria-label={`Personal notes for ${prob.title}`}
-                  value={notesDraft[prob.slug] ?? ''}
-                  onChange={(e) =>
-                    setNotesDraft((prev) => ({ ...prev, [prob.slug]: e.target.value }))
-                  }
-                  placeholder="Personal notes (approach, edge cases, complexity takeaways)..."
-                  className="flex-1 rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-3.5 py-2 text-xs text-gray-900 placeholder-gray-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleSaveNote(prob)}
-                  disabled={savingSlug === prob.slug}
-                  className="rounded-xl border border-[#E0E0E0] bg-white px-4 py-2 text-xs font-semibold text-gray-800 shadow-[2px_2px_0_#E0E0E0] hover:bg-gray-50 disabled:opacity-50"
-                >
-                  {savingSlug === prob.slug ? 'Saving...' : 'Save Notes'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    aria-label={`Personal notes for ${prob.title}`}
+                    value={notesDraft[prob.slug] ?? ''}
+                    onChange={(e) =>
+                      setNotesDraft((prev) => ({ ...prev, [prob.slug]: e.target.value }))
+                    }
+                    placeholder="Personal notes (approach, edge cases, complexity takeaways)..."
+                    className="flex-1 rounded-none border border-[#262626] bg-[#0B0B0B] px-3 py-1.5 text-xs text-white placeholder-[#52525B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveNote(prob)}
+                    disabled={savingSlug === prob.slug}
+                    className="rounded-none border border-[#262626] bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-[#E4E4E7] hover:border-[#7C3AED]/50 disabled:opacity-50"
+                  >
+                    {savingSlug === prob.slug ? 'Saving...' : 'Save Notes'}
+                  </button>
+                </div>
+              </SurfaceCard>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

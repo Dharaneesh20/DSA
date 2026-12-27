@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   tutorClient,
   type TutorMessageItem,
@@ -14,6 +14,14 @@ import { Reasoning } from '../components/ai-elements/Reasoning';
 import { Response } from '../components/ai-elements/Response';
 import { Sources } from '../components/ai-elements/Sources';
 import { ToolPanel } from '../components/ai-elements/Tool';
+import {
+  PanelRightIcon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
+  TrashIcon,
+} from '../components/ui/Icons';
+import { StatusBadge } from '../components/ui/Primitives';
 import { useAuth } from '../context/AuthContext';
 import { EXPLANATION_STYLES, type ExplanationStyle } from '../types/auth';
 
@@ -40,6 +48,7 @@ export function TutorPage() {
   const [modelsInfo, setModelsInfo] = useState<TutorModelsResponse | null>(null);
   const [selectedModel, setSelectedModel] = useState<string>('');
   const [sessions, setSessions] = useState<TutorSessionSummary[]>([]);
+  const [sessionSearch, setSessionSearch] = useState('');
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined);
   const [topicTitle, setTopicTitle] = useState<string>(SUGGESTED_TOPICS[0]);
   const [messages, setMessages] = useState<TutorMessageItem[]>([]);
@@ -51,7 +60,7 @@ export function TutorPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [showPersona, setShowPersona] = useState(false);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [personaMd, setPersonaMd] = useState<string>('');
   const [feedbackSent, setFeedbackSent] = useState<Record<number, boolean>>({});
 
@@ -79,6 +88,30 @@ export function TutorPage() {
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
+
+  const filteredSessions = useMemo(() => {
+    const q = sessionSearch.trim().toLowerCase();
+    if (!q) return sessions;
+    return sessions.filter(
+      (s) =>
+        s.topicTitle.toLowerCase().includes(q) ||
+        s.activeStrategy.toLowerCase().includes(q),
+    );
+  }, [sessions, sessionSearch]);
+
+  const sessionSources = useMemo(() => {
+    const seen = new Set<string>();
+    const list = [];
+    for (const msg of messages) {
+      for (const src of msg.sources ?? []) {
+        if (!seen.has(src.url)) {
+          seen.add(src.url);
+          list.push(src);
+        }
+      }
+    }
+    return list;
+  }, [messages]);
 
   async function handleSelectSession(sessionId: string) {
     if (streaming) return;
@@ -357,130 +390,156 @@ export function TutorPage() {
   const scrollKey = `${messages.length}-${lastMessage?.content.length ?? 0}-${lastMessage?.reasoning?.stages.filter((s) => s.status === 'completed').length ?? 0}`;
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-5.5rem)] max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
-      {/* Mobile Sidebar Toggle */}
-      <div className="flex items-center justify-between lg:hidden">
+    <div className="mx-auto flex h-[calc(100vh-3rem)] max-w-[1600px] flex-col gap-4 px-4 py-4 sm:px-6 lg:h-screen lg:flex-row lg:px-6">
+      {/* Mobile Sidebar Controls */}
+      <div className="flex items-center justify-between gap-2 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileSidebarOpen((v) => !v)}
-          className="rounded-xl border border-[#E0E0E0] bg-white px-3.5 py-2 text-xs font-semibold text-gray-800 shadow-[var(--elevation-1)]"
+          className="inline-flex items-center gap-1.5 rounded-none border border-[#262626] bg-[#141414] px-3 py-1.5 text-xs font-semibold text-[#E4E4E7]"
         >
-          {mobileSidebarOpen ? 'Close Tutor Controls' : 'Tutor Controls & Sessions'}
+          <span>{mobileSidebarOpen ? 'Close Sidebar' : 'Sessions & Settings'}</span>
         </button>
         <button
           type="button"
           onClick={handleNewSession}
           disabled={streaming}
-          className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2 text-xs font-semibold text-[#4338CA]"
+          className="inline-flex items-center gap-1 rounded-none border border-[#7C3AED]/40 bg-[#7C3AED]/12 px-3 py-1.5 text-xs font-semibold text-[#A78BFA]"
         >
-          + New Chat
+          <PlusIcon className="h-3.5 w-3.5" />
+          <span>New Chat</span>
         </button>
       </div>
 
-      {/* LEFT SIDEBAR */}
+      {/* LEFT SIDEBAR: Sessions & Configuration */}
       <aside
-        className={`card flex w-full shrink-0 flex-col gap-4 overflow-y-auto p-5 lg:flex lg:w-72 ${
+        className={`card flex w-full shrink-0 flex-col gap-4 overflow-y-auto p-4 lg:flex lg:w-64 xl:w-72 ${
           mobileSidebarOpen ? 'block' : 'hidden'
         }`}
       >
         <div className="flex items-center justify-between">
-          <h1 className="text-sm font-bold text-gray-900">AI DSA Tutor</h1>
+          <div className="flex items-center gap-2">
+            <SparklesIcon className="h-4 w-4 text-[#7C3AED]" />
+            <h1 className="font-mono text-xs font-semibold uppercase tracking-wider text-white">
+              AI Tutor
+            </h1>
+          </div>
           <button
             type="button"
             onClick={handleNewSession}
             disabled={streaming}
-            className="rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1 text-xs font-semibold text-[#4338CA] hover:bg-indigo-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-none border border-[#7C3AED]/40 bg-[#7C3AED]/12 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#A78BFA] transition hover:bg-[#7C3AED]/20 disabled:opacity-50"
           >
-            + New
+            <PlusIcon className="h-3 w-3" />
+            <span>New</span>
           </button>
         </div>
 
-        <div>
-          <label htmlFor="tutor-topic" className="block text-[11px] font-semibold text-gray-700">
-            Active DSA Topic
-          </label>
-          <select
-            id="tutor-topic"
-            value={topicTitle}
-            onChange={(e) => setTopicTitle(e.target.value)}
-            disabled={Boolean(activeSessionId)}
-            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 text-xs text-gray-900 disabled:opacity-60"
-          >
-            {SUGGESTED_TOPICS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-gray-700">LM Studio Model</span>
-            <span
-              className={`font-semibold ${
-                modelsInfo?.status === 'connected' ? 'text-emerald-700' : 'text-rose-700'
-              }`}
+        <div className="space-y-3 border-t border-[#1E1E1E] pt-3">
+          <div>
+            <label htmlFor="tutor-topic" className="block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+              Active DSA Topic
+            </label>
+            <select
+              id="tutor-topic"
+              value={topicTitle}
+              onChange={(e) => setTopicTitle(e.target.value)}
+              disabled={Boolean(activeSessionId)}
+              className="mt-1 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-2.5 py-1.5 text-xs text-white disabled:opacity-60"
             >
-              {modelsInfo?.status === 'connected' ? 'Local Ready' : 'Offline'}
-            </span>
-          </div>
-          <select
-            aria-label="LM Studio model"
-            value={selectedModel}
-            onChange={(e) => setSelectedModel(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 font-mono text-[11px] text-gray-900"
-          >
-            {modelsInfo?.loadedModels.length ? (
-              modelsInfo.loadedModels.map((m) => (
-                <option key={m} value={m}>
-                  {m}
+              {SUGGESTED_TOPICS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
                 </option>
-              ))
-            ) : (
-              <option value="">No local model loaded</option>
-            )}
-          </select>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+                LM Studio Model
+              </span>
+              <StatusBadge tone={modelsInfo?.status === 'connected' ? 'emerald' : 'rose'}>
+                {modelsInfo?.status === 'connected' ? 'Ready' : 'Offline'}
+              </StatusBadge>
+            </div>
+            <select
+              aria-label="LM Studio model"
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              className="mt-1 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-2.5 py-1.5 font-mono text-[11px] text-white"
+            >
+              {modelsInfo?.loadedModels.length ? (
+                modelsInfo.loadedModels.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))
+              ) : (
+                <option value="">No local model loaded</option>
+              )}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="tutor-strategy" className="block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+              Teaching Strategy
+            </label>
+            <select
+              id="tutor-strategy"
+              value={preferences?.preferredExplanationStyle ?? 'adaptive'}
+              onChange={(e) => void handleStrategyChange(e.target.value as ExplanationStyle)}
+              className="mt-1 w-full rounded-none border border-[#262626] bg-[#0B0B0B] px-2.5 py-1.5 text-xs capitalize text-white"
+            >
+              {EXPLANATION_STYLES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label htmlFor="tutor-strategy" className="block text-[11px] font-semibold text-gray-700">
-            Teaching Strategy
-          </label>
-          <select
-            id="tutor-strategy"
-            value={preferences?.preferredExplanationStyle ?? 'adaptive'}
-            onChange={(e) => void handleStrategyChange(e.target.value as ExplanationStyle)}
-            className="mt-1.5 w-full rounded-xl border border-[#E0E0E0] bg-white px-3 py-2 text-xs capitalize text-gray-900"
-          >
-            {EXPLANATION_STYLES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col border-t border-[#1E1E1E] pt-3">
+          <div className="flex items-center justify-between font-mono">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+              Recent Sessions
+            </span>
+            <span className="text-[10px] text-[#71717A]">{sessions.length}</span>
+          </div>
 
-        <div className="flex-1 border-t border-[#E0E0E0] pt-4">
-          <div className="text-[11px] font-semibold text-gray-700">Recent Sessions</div>
-          <div className="mt-2 max-h-60 space-y-1.5 overflow-y-auto">
-            {sessions.length === 0 ? (
-              <p className="text-xs text-gray-500">No tutor sessions yet.</p>
+          <div className="relative mt-2">
+            <SearchIcon className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#71717A]" />
+            <input
+              type="text"
+              aria-label="Search conversations"
+              value={sessionSearch}
+              onChange={(e) => setSessionSearch(e.target.value)}
+              placeholder="Filter sessions..."
+              className="w-full rounded-none border border-[#262626] bg-[#0B0B0B] py-1.5 pl-8 pr-2.5 text-xs text-white placeholder-[#52525B]"
+            />
+          </div>
+
+          <div className="mt-2 flex-1 space-y-1 overflow-y-auto">
+            {filteredSessions.length === 0 ? (
+              <p className="py-3 text-center text-xs text-[#71717A]">No matching sessions.</p>
             ) : (
-              sessions.map((s) => (
+              filteredSessions.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => void handleSelectSession(s.id)}
-                  className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${
+                  className={`w-full rounded-none px-2.5 py-2 text-left text-xs transition ${
                     activeSessionId === s.id
-                      ? 'bg-[#EEF2FF] font-semibold text-[#4338CA] ring-1 ring-[#C7D2FE]'
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? 'border-l-2 border-[#7C3AED] bg-[#7C3AED]/12 font-semibold text-[#A78BFA]'
+                      : 'text-[#A1A1AA] hover:bg-[#161616] hover:text-white'
                   }`}
                 >
-                  <div className="truncate font-semibold">{s.topicTitle}</div>
-                  <div className="text-[10px] text-gray-500">
-                    {s.activeStrategy} · {s.totalTokensUsed} tok
+                  <div className="truncate font-medium">{s.topicTitle}</div>
+                  <div className="mt-0.5 flex items-center justify-between text-[10px] text-[#71717A]">
+                    <span className="capitalize">{s.activeStrategy}</span>
+                    <span className="font-mono">{s.totalTokensUsed} tok</span>
                   </div>
                 </button>
               ))
@@ -489,49 +548,56 @@ export function TutorPage() {
         </div>
       </aside>
 
-      {/* MAIN CHAT */}
-      <main className="stack flex min-h-0 flex-1 flex-col overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E0E0] bg-white px-5 py-3.5">
-          <div>
-            <div className="text-sm font-bold text-gray-900">{topicTitle}</div>
-            <div className="text-[11px] text-gray-600">
-              {preferences?.knowledgeLevel ?? 'Student'} ·{' '}
-              <span className="font-mono font-semibold text-[#1D4ED8]">
+      {/* CENTER: Main Chat Workspace */}
+      <main className="stack flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E1E1E] bg-[#111111] px-5 py-3">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-white">{topicTitle}</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#71717A]">
+              <span>{preferences?.knowledgeLevel ?? 'Student'}</span>
+              <span>·</span>
+              <span className="font-semibold text-[#A78BFA]">
                 {preferences?.preferredLanguage ?? 'Python'}
-              </span>{' '}
-              · Session tokens: <span className="font-mono">{totalTokens}</span>
+              </span>
+              <span>·</span>
+              <span>{totalTokens} tokens</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {messages.length > 0 && (
               <button
                 type="button"
                 onClick={() => void handleClearSession()}
                 disabled={streaming}
-                className="rounded-lg border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                aria-label="Clear conversation"
+                className="inline-flex items-center gap-1 rounded-none border border-[#262626] bg-[#141414] px-2.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:border-rose-500/40 hover:text-rose-400 disabled:opacity-50"
               >
-                Clear
+                <TrashIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Clear</span>
               </button>
             )}
             <button
               type="button"
-              onClick={() => setShowPersona((v) => !v)}
-              className="rounded-lg border border-[#E0E0E0] bg-[#F5F5F5] px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-200"
+              onClick={() => setRightPanelOpen((v) => !v)}
+              aria-label="Toggle context panel"
+              aria-expanded={rightPanelOpen}
+              className="inline-flex items-center gap-1.5 rounded-none border border-[#262626] bg-[#141414] px-2.5 py-1.5 text-xs font-medium text-[#E4E4E7] hover:border-[#7C3AED]/50"
             >
-              {showPersona ? 'Hide Persona' : 'View Persona (persona.md)'}
+              <PanelRightIcon className="h-3.5 w-3.5 text-[#7C3AED]" />
+              <span className="hidden sm:inline">Context</span>
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="mx-5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
+          <div className="mx-5 mt-3 flex items-center justify-between gap-3 rounded-none border border-rose-500/40 bg-rose-950/30 px-3.5 py-2 text-xs font-medium text-rose-300">
             <span>{error}</span>
             {!streaming && messages.some((m) => m.role === 'user') && (
               <button
                 type="button"
                 onClick={handleRegenerateOrRetry}
-                className="shrink-0 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                className="shrink-0 rounded-none border border-rose-500/40 bg-[#141414] px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-950/50"
               >
                 Retry
               </button>
@@ -541,14 +607,16 @@ export function TutorPage() {
 
         <Conversation isStreaming={streaming} scrollKey={scrollKey}>
           {messages.length === 0 ? (
-            <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-[#E0E0E0] bg-[#F5F5F5] p-6 text-center">
-              <p className="text-sm font-bold text-gray-900">
-                Ask your personal DSA tutor anything about {topicTitle}
+            <div className="mx-auto my-8 max-w-xl rounded-none border border-dashed border-[#262626] bg-[#0D0D0D] p-6 text-center">
+              <p className="text-sm font-semibold text-white">
+                Ask Algorythm about {topicTitle}
               </p>
-              <p className="mt-1.5 text-xs text-gray-600">
-                Responses run locally on LM Studio, adapt to your{' '}
-                {preferences?.preferredLanguage ?? 'Python'} profile, and optionally research
-                external references with SearXNG.
+              <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                Runs locally on LM Studio, adapts to your{' '}
+                <span className="font-mono font-semibold text-[#A78BFA]">
+                  {preferences?.preferredLanguage ?? 'Python'}
+                </span>{' '}
+                profile, and optionally verifies references with SearXNG.
               </p>
               <Suggestions
                 items={STARTER_SUGGESTIONS}
@@ -563,10 +631,10 @@ export function TutorPage() {
               return (
                 <Message key={m.messageId ?? `${idx}-${m.createdAt}`} role={m.role}>
                   <div
-                    className={`w-full max-w-3xl rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`w-full max-w-3xl rounded-none px-4 py-3 text-sm leading-relaxed ${
                       m.role === 'user'
-                        ? 'ml-auto w-fit whitespace-pre-wrap bg-[#4F46E5] font-medium text-white shadow-[3px_3px_0_#C7D2FE]'
-                        : 'border border-[#E0E0E0] bg-[#F5F5F5] text-gray-900 shadow-[3px_3px_0_#E0E0E0]'
+                        ? 'ml-auto w-fit whitespace-pre-wrap bg-[#7C3AED] font-medium text-white'
+                        : 'border border-[#222222] bg-[#141414] text-[#E4E4E7]'
                     }`}
                   >
                     {m.role === 'assistant' ? (
@@ -598,19 +666,20 @@ export function TutorPage() {
                     )}
                   </div>
 
-                  {m.role === 'assistant' && (m.content || m.status === 'failed' || m.status === 'cancelled') && (
-                    <MessageActions
-                      content={m.content}
-                      strategyUsed={m.strategyUsed}
-                      isLastAssistant={isLastAssistant}
-                      isStreaming={streaming}
-                      status={m.status}
-                      feedbackSent={Boolean(feedbackSent[idx])}
-                      onRegenerate={handleRegenerateOrRetry}
-                      onRetry={handleRegenerateOrRetry}
-                      onFeedback={(helpful) => void handleFeedback(idx, m.strategyUsed, helpful)}
-                    />
-                  )}
+                  {m.role === 'assistant' &&
+                    (m.content || m.status === 'failed' || m.status === 'cancelled') && (
+                      <MessageActions
+                        content={m.content}
+                        strategyUsed={m.strategyUsed}
+                        isLastAssistant={isLastAssistant}
+                        isStreaming={streaming}
+                        status={m.status}
+                        feedbackSent={Boolean(feedbackSent[idx])}
+                        onRegenerate={handleRegenerateOrRetry}
+                        onRetry={handleRegenerateOrRetry}
+                        onFeedback={(helpful) => void handleFeedback(idx, m.strategyUsed, helpful)}
+                      />
+                    )}
                 </Message>
               );
             })
@@ -625,25 +694,73 @@ export function TutorPage() {
           isStreaming={streaming}
           includeResearch={includeResearch}
           onToggleResearch={setIncludeResearch}
+          selectedLanguage={preferences?.preferredLanguage ?? 'Python'}
+          selectedModel={selectedModel || modelsInfo?.activeModel || undefined}
           placeholder={`Ask about ${topicTitle} in ${preferences?.preferredLanguage ?? 'Python'}...`}
         />
       </main>
 
-      {showPersona && (
-        <aside className="card w-full shrink-0 overflow-y-auto p-5 lg:w-80">
-          <div className="flex items-center justify-between border-b border-[#E0E0E0] pb-3">
-            <h2 className="font-mono text-xs font-bold text-[#4338CA]">persona.md</h2>
-            <button
-              type="button"
-              onClick={() => setShowPersona(false)}
-              className="text-xs font-semibold text-gray-600 hover:text-gray-900"
-            >
-              Close
-            </button>
+      {/* RIGHT SIDEBAR: Collapsible Context & Persona Panel */}
+      {rightPanelOpen && (
+        <aside className="card hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto p-4 xl:flex">
+          <div className="border-b border-[#1E1E1E] pb-3">
+            <h2 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+              Session Context
+            </h2>
+            <dl className="mt-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <dt className="text-[#71717A]">Topic</dt>
+                <dd className="max-w-[150px] truncate font-medium text-white">{topicTitle}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#71717A]">Language</dt>
+                <dd className="font-mono font-semibold text-[#A78BFA]">
+                  {preferences?.preferredLanguage ?? 'Python'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#71717A]">Level</dt>
+                <dd className="font-medium text-white">
+                  {preferences?.knowledgeLevel ?? 'Beginner'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#71717A]">Context Limit</dt>
+                <dd className="font-mono text-[#A1A1AA]">
+                  {modelsInfo?.contextWindow ?? 4096} tok
+                </dd>
+              </div>
+            </dl>
           </div>
-          <pre className="mt-3 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-gray-800">
-            {personaMd || 'Persona file not initialized yet.'}
-          </pre>
+
+          {sessionSources.length > 0 && (
+            <div className="border-b border-[#1E1E1E] pb-3">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                Session References ({sessionSources.length})
+              </h3>
+              <ul className="mt-2 space-y-1.5">
+                {sessionSources.map((src, i) => (
+                  <li key={src.url} className="truncate text-xs">
+                    <a
+                      href={src.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#A78BFA] hover:underline"
+                    >
+                      [{i + 1}] {src.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="min-h-0 flex-1">
+            <h3 className="font-mono text-[11px] font-semibold text-[#A78BFA]">persona.md</h3>
+            <pre className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-none border border-[#1E1E1E] bg-[#0B0B0B] p-2.5 font-mono text-[11px] leading-relaxed text-[#A1A1AA]">
+              {personaMd || 'Persona file not initialized yet.'}
+            </pre>
+          </div>
         </aside>
       )}
     </div>

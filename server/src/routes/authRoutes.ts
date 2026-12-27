@@ -136,6 +136,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
         preferredLanguage: preferences.preferredLanguage,
         preferredExplanationStyle: preferences.preferredExplanationStyle,
         explanationDepth: preferences.explanationDepth,
+        leetcodeUsername: preferences.leetcodeUsername ?? null,
       },
     });
   } catch (err) {
@@ -186,6 +187,7 @@ authRouter.post('/login', authLimiter, async (req, res, next) => {
             preferredLanguage: preferences.preferredLanguage,
             preferredExplanationStyle: preferences.preferredExplanationStyle,
             explanationDepth: preferences.explanationDepth,
+            leetcodeUsername: preferences.leetcodeUsername ?? null,
           }
         : null,
     });
@@ -228,6 +230,7 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
             preferredLanguage: preferences.preferredLanguage,
             preferredExplanationStyle: preferences.preferredExplanationStyle,
             explanationDepth: preferences.explanationDepth,
+            leetcodeUsername: preferences.leetcodeUsername ?? null,
           }
         : null,
     });

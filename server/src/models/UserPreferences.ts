@@ -16,6 +16,7 @@ export interface IUserPreferences extends Document {
   preferredLanguage: ProgrammingLanguage;
   preferredExplanationStyle: ExplanationStyle;
   explanationDepth: ExplanationDepth;
+  leetcodeUsername?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +49,12 @@ const userPreferencesSchema = new Schema<IUserPreferences>(
       type: String,
       enum: EXPLANATION_DEPTHS,
       default: 'balanced',
+    },
+    leetcodeUsername: {
+      type: String,
+      trim: true,
+      maxlength: 40,
+      default: null,
     },
   },
   {

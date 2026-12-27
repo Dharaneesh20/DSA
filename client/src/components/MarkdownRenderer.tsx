@@ -81,21 +81,21 @@ export function CodeBlock({
   const lines = code.split('\n');
 
   return (
-    <div className="my-3 overflow-hidden rounded-xl border border-[#1E293B] bg-[#0F172A] shadow-[var(--elevation-2)]">
-      <div className="flex items-center justify-between border-b border-slate-800 bg-[#1E293B] px-3.5 py-2 text-[11px] text-slate-300">
-        <span className="font-mono font-semibold text-indigo-200">
+    <div className="my-3 overflow-hidden rounded-none border border-[#222222] bg-[#090909]">
+      <div className="flex items-center justify-between border-b border-[#1E1E1E] bg-[#121212] px-3.5 py-1.5 text-[11px] text-[#A1A1AA]">
+        <span className="font-mono font-semibold text-[#A78BFA]">
           {caption ? `${caption} (${language})` : language || 'code'}
         </span>
         <button
           type="button"
           onClick={() => void handleCopy()}
           aria-label="Copy code block"
-          className="rounded border border-slate-600 px-2 py-0.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
+          className="rounded-none border border-[#2A2A2A] px-2 py-0.5 font-mono text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#7C3AED]/50 hover:text-white"
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'COPIED' : 'COPY'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-slate-100">
+      <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-[#E4E4E7]">
         <code>
           {lines.map((line, idx) => (
             <div key={idx} className="whitespace-pre">
@@ -138,7 +138,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded border border-[#E0E0E0] bg-[#F5F5F5] px-1.5 py-0.5 font-mono text-[12px] font-medium text-[#3730A3]"
+          className="rounded-none border border-[#262626] bg-[#161616] px-1.5 py-0.5 font-mono text-[12px] font-medium text-[#A78BFA]"
         >
           {token.slice(1, -1)}
         </code>,
@@ -151,19 +151,19 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
       nodes.push(<MathRenderer key={key} latex={token.slice(1, -1)} display={false} />);
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={key} className="font-semibold text-gray-900">
+        <strong key={key} className="font-semibold text-white">
           {renderInlineMarkdown(token.slice(2, -2))}
         </strong>,
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(
-        <em key={key} className="italic text-gray-800">
+        <em key={key} className="italic text-[#D4D4D8]">
           {renderInlineMarkdown(token.slice(1, -1))}
         </em>,
       );
     } else if (token.startsWith('~~') && token.endsWith('~~')) {
       nodes.push(
-        <del key={key} className="text-gray-500 line-through">
+        <del key={key} className="text-[#71717A] line-through">
           {token.slice(2, -2)}
         </del>,
       );
@@ -176,7 +176,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
             href={linkMatch[2]}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-[#4338CA] underline decoration-[#C7D2FE] underline-offset-2 hover:text-[#3730A3]"
+            className="font-medium text-[#A78BFA] underline decoration-[#7C3AED]/40 underline-offset-2 hover:text-[#7C3AED]"
           >
             {linkMatch[1]}
           </a>,
@@ -199,39 +199,39 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
 function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
   switch (block.type) {
     case 'hr':
-      return <hr key={idx} className="my-4 border-[#E0E0E0]" />;
+      return <hr key={idx} className="my-4 border-[#222222]" />;
     case 'heading': {
       const content = renderInlineMarkdown(block.text);
       if (block.level === 1) {
         return (
-          <h1 key={idx} className="mt-4 mb-2 text-lg font-bold text-gray-900">
+          <h1 key={idx} className="mt-4 mb-2 text-lg font-bold text-[#F4F4F5]">
             {content}
           </h1>
         );
       }
       if (block.level === 2) {
         return (
-          <h2 key={idx} className="mt-4 mb-2 text-base font-bold text-[#4338CA]">
+          <h2 key={idx} className="mt-4 mb-2 text-base font-bold text-[#A78BFA]">
             {content}
           </h2>
         );
       }
       if (block.level === 3) {
         return (
-          <h3 key={idx} className="mt-3 mb-1.5 text-sm font-bold text-gray-900">
+          <h3 key={idx} className="mt-3 mb-1.5 text-sm font-bold text-[#F4F4F5]">
             {content}
           </h3>
         );
       }
       return (
-        <h4 key={idx} className="mt-2.5 mb-1 text-xs font-bold uppercase tracking-wider text-gray-700">
+        <h4 key={idx} className="mt-2.5 mb-1 font-mono text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
           {content}
         </h4>
       );
     }
     case 'paragraph':
       return (
-        <p key={idx} className="my-2 text-sm leading-relaxed text-gray-800">
+        <p key={idx} className="my-2 text-sm leading-relaxed text-[#D4D4D8]">
           {block.lines.map((pl, pIdx) => (
             <Fragment key={pIdx}>
               {pIdx > 0 && <br />}
@@ -242,7 +242,7 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
       );
     case 'bullet_list':
       return (
-        <ul key={idx} className="my-2 list-disc space-y-1.5 pl-5 text-sm text-gray-800">
+        <ul key={idx} className="my-2 list-disc space-y-1.5 pl-5 text-sm text-[#D4D4D8]">
           {block.items.map((item, iIdx) => (
             <li key={iIdx} className="leading-relaxed">
               {renderInlineMarkdown(item)}
@@ -252,7 +252,7 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
       );
     case 'numbered_list':
       return (
-        <ol key={idx} className="my-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-800">
+        <ol key={idx} className="my-2 list-decimal space-y-1.5 pl-5 text-sm text-[#D4D4D8]">
           {block.items.map((item, iIdx) => (
             <li key={iIdx} className="leading-relaxed">
               {renderInlineMarkdown(item)}
@@ -264,7 +264,7 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
       return (
         <blockquote
           key={idx}
-          className="my-3 rounded-r-xl border-l-4 border-[#6366F1] bg-[#EEF2FF] px-4 py-2.5 text-sm text-gray-800"
+          className="my-3 border-l-2 border-[#7C3AED] bg-[#161616] px-4 py-2.5 text-sm text-[#D4D4D8]"
         >
           {block.lines.map((ql, qIdx) => (
             <p key={qIdx} className="leading-relaxed">
@@ -287,21 +287,21 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
       return (
         <div
           key={idx}
-          className="my-3 overflow-x-auto rounded-xl border border-[#E0E0E0] bg-white shadow-[var(--elevation-1)]"
+          className="my-3 overflow-x-auto rounded-none border border-[#222222] bg-[#0D0D0D]"
         >
           <table className="w-full border-collapse text-left text-xs">
-            <thead className="bg-[#F5F5F5] text-gray-900">
+            <thead className="bg-[#151515] text-[#F4F4F5]">
               <tr>
                 {block.headers.map((cell, cIdx) => (
-                  <th key={cIdx} className="border-b border-[#E0E0E0] px-3.5 py-2.5 font-bold">
+                  <th key={cIdx} className="border-b border-[#222222] px-3.5 py-2.5 font-mono font-semibold">
                     {renderInlineMarkdown(cell)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E0E0E0] text-gray-800">
+            <tbody className="divide-y divide-[#1E1E1E] text-[#D4D4D8]">
               {block.rows.map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-[#FAFAFA]">
+                <tr key={rIdx} className="hover:bg-[#141414]">
                   {row.map((cell, cIdx) => (
                     <td key={cIdx} className="px-3.5 py-2.5">
                       {renderInlineMarkdown(cell)}
@@ -317,10 +317,10 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
       return (
         <details
           key={idx}
-          className="my-3 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-4 py-3 text-sm text-gray-900"
+          className="my-3 rounded-none border border-[#7C3AED]/30 bg-[#151515] px-4 py-3 text-sm text-[#F4F4F5]"
         >
-          <summary className="cursor-pointer font-semibold text-[#3730A3]">{block.summary}</summary>
-          <div className="mt-2 border-t border-[#C7D2FE] pt-2 text-xs leading-relaxed text-gray-800">
+          <summary className="cursor-pointer font-semibold text-[#A78BFA]">{block.summary}</summary>
+          <div className="mt-2 border-t border-[#222222] pt-2 text-xs leading-relaxed text-[#D4D4D8]">
             {renderInlineMarkdown(block.body)}
           </div>
         </details>
@@ -330,5 +330,5 @@ function renderBlock(block: ParsedMarkdownBlock, idx: number): ReactNode {
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   const blocks = parseMarkdownAst(content);
-  return <div className="space-y-1 text-sm text-gray-800">{blocks.map(renderBlock)}</div>;
+  return <div className="space-y-1 text-sm text-[#D4D4D8]">{blocks.map(renderBlock)}</div>;
 }

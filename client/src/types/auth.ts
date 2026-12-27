@@ -30,6 +30,37 @@ export interface UserPreferences {
   preferredLanguage: ProgrammingLanguage;
   preferredExplanationStyle: ExplanationStyle;
   explanationDepth: ExplanationDepth;
+  leetcodeUsername?: string | null;
+}
+
+export interface LeetCodeSubmissionItem {
+  title: string;
+  titleSlug: string;
+  timestamp: string;
+  statusDisplay: string;
+  lang: string;
+}
+
+export interface LeetCodeUserStats {
+  username: string;
+  name: string | null;
+  avatar: string | null;
+  ranking: number | null;
+  reputation: number | null;
+  totalSolved: number;
+  easySolved: number;
+  mediumSolved: number;
+  hardSolved: number;
+  recentSubmissions: LeetCodeSubmissionItem[];
+  fetchedAt: string;
+  sourceUrl: string;
+}
+
+export interface LeetCodeMonitorResponse {
+  ok: boolean;
+  configured: boolean;
+  username: string | null;
+  stats: LeetCodeUserStats | null;
 }
 
 export interface AuthResponse {

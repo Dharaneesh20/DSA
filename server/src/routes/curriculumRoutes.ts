@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { KNOWLEDGE_LEVELS, PROGRAMMING_LANGUAGES } from '../constants/learning.js';
+import {
+  CURRICULUM_CATEGORIES,
+  FULL_TOPIC_CATALOG,
+} from '../data/curriculum/categories.js';
+import { getTopicBySlug } from '../data/curriculum/index.js';
 import { requireAuth, requireMongoConnected } from '../middleware/authMiddleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
@@ -54,6 +59,21 @@ const problemPatchSchema = z
   .refine((v) => v.completed !== undefined || v.notes !== undefined, {
     message: 'Provide completed or notes.',
   });
+
+curriculumRouter.get('/public', (_req, res) => {
+  const topics = FULL_TOPIC_CATALOG.map((meta) => {
+    const impl = getTopicBySlug(meta.slug);
+    return {
+      ...meta,
+      totalLessons: impl ? impl.lessons.length : 0,
+    };
+  });
+  res.json({
+    ok: true,
+    categories: CURRICULUM_CATEGORIES,
+    topics,
+  });
+});
 
 curriculumRouter.use(requireMongoConnected, requireAuth);
 

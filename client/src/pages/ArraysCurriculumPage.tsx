@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { curriculumClient, type TopicOverview } from '../api/curriculumClient';
+import {
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  ProgressBar,
+  StatusBadge,
+  SurfaceCard,
+} from '../components/ui/Primitives';
 
 export function ArraysCurriculumPage() {
   const { topicSlug = 'arrays' } = useParams();
@@ -25,98 +33,60 @@ export function ArraysCurriculumPage() {
     void loadTopic();
   }, [loadTopic]);
 
-  if (loading && !topic) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="card p-8 text-sm text-gray-700">Loading topic overview...</div>
-      </div>
-    );
-  }
-
-  if (error || !topic) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="card border-rose-300 bg-rose-50 p-6 text-sm text-rose-800">
-          {error ?? 'Unable to load topic.'}
-        </div>
-      </div>
-    );
-  }
+  if (loading && !topic) return <LoadingState message="Loading topic overview..." />;
+  if (error || !topic) return <ErrorState message={error ?? 'Unable to load topic.'} />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      <section className="stack space-y-5 p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-          <div>
-            <Link
-              to="/learn"
-              className="text-xs font-bold uppercase tracking-wider text-[#4338CA] hover:underline"
-            >
-              ← All DSA Modules
-            </Link>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-              {topic.title}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-gray-700">{topic.description}</p>
-          </div>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div>
+        <Link
+          to="/learn"
+          className="font-mono text-xs font-semibold text-[#A78BFA] hover:underline"
+        >
+          ← Back to Curriculum
+        </Link>
+      </div>
 
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <div className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-center">
-              <div className="text-[11px] font-medium text-gray-600">Lessons</div>
-              <div className="font-mono text-base font-bold text-gray-900">
-                {topic.completedLessons}/{topic.totalLessons}
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-center">
-              <div className="text-[11px] font-medium text-gray-600">Solved</div>
-              <div className="font-mono text-base font-bold text-[#1D4ED8]">
-                {topic.solvedProblems}
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5 text-center">
-              <div className="text-[11px] font-medium text-gray-600">Est. Effort</div>
-              <div className="font-mono text-base font-bold text-amber-700">
-                ~{topic.estimatedHours}h
-              </div>
-            </div>
-          </div>
-        </div>
+      <PageHeader
+        eyebrow="Topic Module"
+        title={topic.title}
+        description={topic.description}
+        actions={
+          <>
+            <StatusBadge tone="neutral">
+              {topic.completedLessons}/{topic.totalLessons} lessons
+            </StatusBadge>
+            <StatusBadge tone="indigo">{topic.solvedProblems} solved</StatusBadge>
+            <StatusBadge tone="amber">~{topic.estimatedHours}h est.</StatusBadge>
+          </>
+        }
+      />
 
-        <div className="grid grid-cols-1 gap-4 border-t border-[#E0E0E0] pt-4 md:grid-cols-2">
+      <SurfaceCard className="space-y-4 p-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#4338CA]">
+            <h2 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
               Learning Objectives
             </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-700">
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#A1A1AA]">
               {topic.learningObjectives.map((obj) => (
                 <li key={obj}>{obj}</li>
               ))}
             </ul>
           </div>
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-700">
-              Prerequisites &amp; Effort Estimate
+            <h2 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+              Prerequisites &amp; Effort
             </h2>
-            <p className="mt-2 text-xs text-gray-700">
-              Prerequisites: {topic.prerequisites.join(', ') || 'None'}
+            <p className="mt-2 text-xs text-white">
+              {topic.prerequisites.join(', ') || 'No prerequisites'}
             </p>
-            <p className="mt-1 text-[11px] text-gray-500">{topic.estimatedEffortNote}</p>
+            <p className="mt-1 text-[11px] text-[#71717A]">{topic.estimatedEffortNote}</p>
           </div>
         </div>
 
-        <div>
-          <div className="mb-1.5 flex justify-between text-xs text-gray-600">
-            <span>Topic Progress</span>
-            <span className="font-mono font-bold text-gray-900">{topic.completionPercent}%</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
-            <div
-              className="h-full rounded-full bg-[#4F46E5] transition-all"
-              style={{ width: `${topic.completionPercent}%` }}
-            />
-          </div>
-        </div>
-      </section>
+        <ProgressBar value={topic.completionPercent} label="Topic Completion" />
+      </SurfaceCard>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {topic.lessons.map((lesson) => {
@@ -127,46 +97,39 @@ export function ArraysCurriculumPage() {
             : `/learn/${topic.slug}/${lesson.slug}`;
 
           return (
-            <Link key={lesson.slug} to={targetUrl} className="card group flex flex-col justify-between p-5">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#4338CA]">
-                    Lesson {String(lesson.order).padStart(2, '0')}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-gray-500">
-                      {lesson.completedSectionsCount}/{lesson.totalSectionsCount} sections
+            <Link key={lesson.slug} to={targetUrl} className="block">
+              <SurfaceCard className="group flex h-full flex-col justify-between p-5 hover:border-[#7C3AED]/60">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#A78BFA]">
+                      Lesson {String(lesson.order).padStart(2, '0')}
                     </span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                        isCompleted
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                          : inProgress
-                            ? 'border-amber-300 bg-amber-50 text-amber-800'
-                            : 'border-[#E0E0E0] bg-[#F5F5F5] text-gray-700'
-                      }`}
-                    >
-                      {isCompleted ? 'Completed' : inProgress ? 'In Progress' : 'Not started'}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-[#71717A]">
+                        {lesson.completedSectionsCount}/{lesson.totalSectionsCount}
+                      </span>
+                      <StatusBadge
+                        tone={isCompleted ? 'emerald' : inProgress ? 'amber' : 'neutral'}
+                      >
+                        {isCompleted ? 'Completed' : inProgress ? 'In progress' : 'Not started'}
+                      </StatusBadge>
+                    </div>
                   </div>
+                  <h3 className="mt-2 text-base font-semibold text-white group-hover:text-[#A78BFA]">
+                    {lesson.title}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#A1A1AA]">
+                    {lesson.introduction}
+                  </p>
                 </div>
-                <h2 className="mt-2 text-base font-bold text-gray-900 group-hover:text-[#4338CA]">
-                  {lesson.title}
-                </h2>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-gray-600">
-                  {lesson.introduction}
-                </p>
-              </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#E0E0E0] pt-3 text-xs text-gray-600">
-                <span>
-                  {lesson.problemCount} practice{' '}
-                  {lesson.problemCount === 1 ? 'problem' : 'problems'}
-                </span>
-                <span className="font-semibold text-[#4338CA]">
-                  {inProgress && lesson.lastSectionId ? 'Resume lesson →' : 'Open lesson →'}
-                </span>
-              </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#1E1E1E] pt-3 text-xs">
+                  <span className="text-[#71717A]">{lesson.problemCount} practice problems</span>
+                  <span className="font-semibold text-[#A78BFA]">
+                    {lesson.lastSectionId ? 'Resume →' : 'Start lesson →'}
+                  </span>
+                </div>
+              </SurfaceCard>
             </Link>
           );
         })}

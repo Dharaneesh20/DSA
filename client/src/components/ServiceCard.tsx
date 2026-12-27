@@ -14,38 +14,38 @@ interface ServiceCardProps {
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string; label: string }> = {
   connected: {
-    badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
-    dot: 'bg-emerald-600',
+    badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/35',
+    dot: 'bg-emerald-400',
     label: 'Connected',
   },
   degraded: {
-    badge: 'bg-amber-50 text-amber-800 border-amber-300',
-    dot: 'bg-amber-600',
+    badge: 'bg-amber-500/10 text-amber-300 border-amber-500/35',
+    dot: 'bg-amber-400',
     label: 'Degraded',
   },
   disconnected: {
-    badge: 'bg-rose-50 text-rose-800 border-rose-300',
-    dot: 'bg-rose-600',
+    badge: 'bg-rose-500/10 text-rose-400 border-rose-500/35',
+    dot: 'bg-rose-400',
     label: 'Disconnected',
   },
   unreachable: {
-    badge: 'bg-rose-50 text-rose-800 border-rose-300',
-    dot: 'bg-rose-600',
+    badge: 'bg-rose-500/10 text-rose-400 border-rose-500/35',
+    dot: 'bg-rose-400',
     label: 'Unreachable',
   },
   error: {
-    badge: 'bg-rose-50 text-rose-800 border-rose-300',
-    dot: 'bg-rose-600',
+    badge: 'bg-rose-500/10 text-rose-400 border-rose-500/35',
+    dot: 'bg-rose-400',
     label: 'Error',
   },
   offline: {
-    badge: 'bg-rose-50 text-rose-800 border-rose-300',
-    dot: 'bg-rose-600',
+    badge: 'bg-rose-500/10 text-rose-400 border-rose-500/35',
+    dot: 'bg-rose-400',
     label: 'Offline',
   },
   loading: {
-    badge: 'bg-gray-100 text-gray-700 border-[#E0E0E0]',
-    dot: 'bg-gray-500 animate-pulse',
+    badge: 'bg-[#161616] text-[#A1A1AA] border-[#262626]',
+    dot: 'bg-[#71717A] animate-pulse',
     label: 'Checking...',
   },
 };
@@ -67,22 +67,22 @@ export function ServiceCard({
       <div>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-gray-900">{title}</h2>
-            <p className="text-xs text-gray-600">{subtitle}</p>
+            <h2 className="text-sm font-bold text-white">{title}</h2>
+            <p className="font-mono text-[11px] text-[#71717A]">{subtitle}</p>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${style.badge}`}
+            className={`inline-flex items-center gap-1.5 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${style.badge}`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+            <span className={`h-1.5 w-1.5 rounded-none ${style.dot}`} />
             {style.label}
           </span>
         </div>
 
-        <div className="mt-4 space-y-2 text-sm text-gray-700">{children}</div>
+        <div className="mt-4 space-y-2 text-xs text-[#A1A1AA]">{children}</div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-[#E0E0E0] pt-3">
-        <div className="text-xs text-gray-500">
+      <div className="mt-5 flex items-center justify-between border-t border-[#222222] pt-3">
+        <div className="font-mono text-[11px] text-[#71717A]">
           {typeof latencyMs === 'number' && <span>{latencyMs} ms</span>}
           {typeof latencyMs === 'number' && checkedAt && <span> · </span>}
           {checkedAt && <span>{new Date(checkedAt).toLocaleTimeString()}</span>}
@@ -91,7 +91,7 @@ export function ServiceCard({
           type="button"
           onClick={onTest}
           disabled={testing}
-          className="rounded-lg border border-[#E0E0E0] bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-[2px_2px_0_#E0E0E0] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-none border border-[#2A2A2A] bg-[#141414] px-3 py-1.5 text-xs font-semibold text-[#E4E4E7] transition hover:border-[#7C3AED]/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           {testing ? 'Testing...' : 'Test Connection'}
         </button>
