@@ -1,4 +1,5 @@
 import { getStoredToken } from './authClient';
+import type { ProgrammingLanguage } from '../types/auth';
 
 export type AlgorithmKey =
   | 'traversal'
@@ -12,6 +13,11 @@ export type AlgorithmKey =
   | 'sliding_window'
   | 'prefix_sums'
   | 'kadane'
+  | 'merge_sort'
+  | 'quick_sort'
+  | 'bubble_sort'
+  | 'insertion_sort'
+  | 'selection_sort'
   | 'string_palindrome'
   | 'string_reverse'
   | 'string_sliding_window'
@@ -54,7 +60,7 @@ export interface ExecutionStep {
 }
 
 export interface ExecutionTrace {
-  algorithm: AlgorithmKey;
+  algorithm: AlgorithmKey | 'custom';
   title: string;
   inputSummary: string;
   initialArray: Array<number | string>;
@@ -95,6 +101,7 @@ export const playgroundClient = {
   runDryRun(params: {
     algorithm?: AlgorithmKey;
     prompt?: string;
+    language?: ProgrammingLanguage;
     array?: number[];
     target?: number;
     index?: number;

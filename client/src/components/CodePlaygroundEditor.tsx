@@ -48,7 +48,7 @@ export function CodePlaygroundEditor({
           range: new monaco.Range(highlightedLine, 1, highlightedLine, 1),
           options: {
             isWholeLine: true,
-            className: 'bg-indigo-500/20 border-l-2 border-indigo-400',
+            className: 'bg-violet-500/20 border-l-2 border-violet-400',
           },
         },
       ]);
@@ -70,7 +70,7 @@ export function CodePlaygroundEditor({
 
   return (
     <div className="card overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E0E0E0] bg-[#F5F5F5] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222222] bg-[#0D0D0D] px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {PROGRAMMING_LANGUAGES.map((lang) => (
             <button
@@ -79,8 +79,8 @@ export function CodePlaygroundEditor({
               onClick={() => onChangeLanguage(lang)}
               className={`rounded-none border px-2.5 py-1 font-mono text-xs font-semibold transition ${
                 language === lang
-                  ? 'border-[#3B82F6] bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'border-[#E0E0E0] bg-white text-gray-700 hover:bg-gray-50'
+                  ? 'border-[#7C3AED] bg-[#7C3AED]/15 text-[#A78BFA]'
+                  : 'border-[#262626] bg-[#141414] text-[#A1A1AA] hover:border-[#3A3A3A] hover:text-white'
               }`}
             >
               {lang}
@@ -92,14 +92,14 @@ export function CodePlaygroundEditor({
           <button
             type="button"
             onClick={() => onChangeCode(defaultCode)}
-            className="rounded-none border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+            className="rounded-none border border-[#262626] bg-[#141414] px-2.5 py-1 text-xs font-semibold text-[#E4E4E7] hover:border-[#3A3A3A] hover:text-white"
           >
             Reset Code
           </button>
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="rounded-none border border-[#E0E0E0] bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+            className="rounded-none border border-[#262626] bg-[#141414] px-2.5 py-1 text-xs font-semibold text-[#E4E4E7] hover:border-[#7C3AED] hover:text-white"
           >
             {copied ? 'Copied' : 'Copy Code'}
           </button>

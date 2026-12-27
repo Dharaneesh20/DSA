@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { PROGRAMMING_LANGUAGES } from '../constants/learning.js';
 import { requireAuth, requireMongoConnected } from '../middleware/authMiddleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { PLAYGROUND_TEMPLATES, runDryRun } from '../services/dryRunService.js';
@@ -34,9 +35,15 @@ const dryRunSchema = z.object({
       'cll_traversal',
       'cll_insert_tail',
       'cll_josephus',
+      'merge_sort',
+      'quick_sort',
+      'bubble_sort',
+      'insertion_sort',
+      'selection_sort',
     ])
     .optional(),
   prompt: z.string().trim().max(500).optional(),
+  language: z.enum(PROGRAMMING_LANGUAGES).optional(),
   array: z.array(z.number().finite()).min(1).max(16).optional(),
   text: z.string().trim().min(1).max(16).optional(),
   target: z.number().finite().optional(),

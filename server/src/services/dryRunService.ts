@@ -1,4 +1,7 @@
+import { z } from 'zod';
+import type { ProgrammingLanguage } from '../constants/learning.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getReferenceCodeForLanguage } from './dryRunCodeTemplates.js';
 import {
   generateExecutionTrace,
   validateExecutionTrace,
@@ -32,6 +35,11 @@ export const PLAYGROUND_TEMPLATES: PlaygroundTemplate[] = [
     defaultArray: [4, 10, 18, 25, 33, 42],
     defaultTarget: 25,
   },
+  { algorithm: 'merge_sort', title: 'Merge Sort', defaultArray: [38, 27, 43, 3, 9, 82, 10] },
+  { algorithm: 'quick_sort', title: 'Quick Sort', defaultArray: [10, 7, 8, 9, 1, 5] },
+  { algorithm: 'bubble_sort', title: 'Bubble Sort', defaultArray: [5, 1, 4, 2, 8] },
+  { algorithm: 'insertion_sort', title: 'Insertion Sort', defaultArray: [12, 11, 13, 5, 6] },
+  { algorithm: 'selection_sort', title: 'Selection Sort', defaultArray: [64, 25, 12, 22, 11] },
   {
     algorithm: 'insertion',
     title: 'Array Insertion',
@@ -77,23 +85,32 @@ export const PLAYGROUND_TEMPLATES: PlaygroundTemplate[] = [
 ];
 
 export function resolveAlgorithmFromPrompt(prompt: string): {
-  algorithm: AlgorithmKey;
+  algorithm: AlgorithmKey | null;
   extractedArray?: number[];
   extractedTarget?: number;
 } {
   const lower = prompt.toLowerCase();
-  let algorithm: AlgorithmKey = 'traversal';
+  let algorithm: AlgorithmKey | null = null;
 
-  if (/binary\s+search/.test(lower)) algorithm = 'binary_search';
+  if (/merge\s*sort/.test(lower)) algorithm = 'merge_sort';
+  else if (/quick\s*sort/.test(lower)) algorithm = 'quick_sort';
+  else if (/bubble\s*sort/.test(lower)) algorithm = 'bubble_sort';
+  else if (/insertion\s*sort/.test(lower)) algorithm = 'insertion_sort';
+  else if (/selection\s*sort/.test(lower)) algorithm = 'selection_sort';
+  else if (/binary\s+search/.test(lower)) algorithm = 'binary_search';
   else if (/linear\s+search/.test(lower)) algorithm = 'linear_search';
+  else if (/josephus/.test(lower)) algorithm = 'cll_josephus';
+  else if (/kmp|lps/.test(lower)) algorithm = 'string_kmp_prefix';
+  else if (/palindrome/.test(lower)) algorithm = 'string_palindrome';
+  else if (/kadane|max.*subarray/.test(lower)) algorithm = 'kadane';
+  else if (/prefix/.test(lower)) algorithm = 'prefix_sums';
+  else if (/sliding\s*window|window/.test(lower)) algorithm = 'sliding_window';
+  else if (/two\s*pointer|dedup|duplicate/.test(lower)) algorithm = 'two_pointers';
+  else if (/travers/.test(lower)) algorithm = 'traversal';
   else if (/insert/.test(lower)) algorithm = 'insertion';
   else if (/delet|remove\s+at/.test(lower)) algorithm = 'deletion';
   else if (/revers/.test(lower)) algorithm = 'reverse';
   else if (/min|max/.test(lower) && !/subarray|window/.test(lower)) algorithm = 'min_max';
-  else if (/two\s*pointer|dedup|duplicate/.test(lower)) algorithm = 'two_pointers';
-  else if (/sliding\s*window|window/.test(lower)) algorithm = 'sliding_window';
-  else if (/prefix/.test(lower)) algorithm = 'prefix_sums';
-  else if (/kadane|max.*subarray/.test(lower)) algorithm = 'kadane';
 
   const arrayMatch = prompt.match(/\[([-\d,\s]+)\]/);
   const extractedArray = arrayMatch
@@ -113,9 +130,141 @@ export function resolveAlgorithmFromPrompt(prompt: string): {
   };
 }
 
+const aiTraceSchema = z.object({
+  title: z.string().min(1),
+  inputSummary: z.string().min(1),
+  initialArray: z.array(z.union([z.number(), z.string()])).min(1).max(16),
+  referenceCode: z.string().min(1),
+  mermaidFlowchart: z.string().min(1),
+  finalResult: z.string().min(1),
+  steps: z
+    .array(
+      z.object({
+        stepIndex: z.number().int().min(0),
+        iteration: z.number().int().min(0),
+        line: z.number().int().min(1),
+        loopCondition: z.string(),
+        currentIndex: z.number().int().nullable(),
+        currentElement: z.union([z.number(), z.string()]).nullable(),
+        pointers: z.record(z.string(), z.number().int()).default({}),
+        variables: z
+          .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+          .default({}),
+        arrayState: z.array(z.union([z.number(), z.string()])),
+        changedIndices: z.array(z.number().int()).default([]),
+        output: z.array(z.string()).default([]),
+        explanation: z.string().min(1),
+      }),
+    )
+    .min(2),
+});
+
+async function generateAiCustomTrace(
+  prompt: string,
+  language: ProgrammingLanguage,
+): Promise<ExecutionTrace> {
+  const completion = await createChatCompletion({
+    messages: [
+      {
+        role: 'system',
+        content: `You are Algorythm's dry-run execution trace generator.
+Given a DSA algorithm request, generate a valid ${language} program, a clean sample input (4-8 elements), a Mermaid flowchart, and a step-by-step execution trace.
+Return ONLY valid JSON matching:
+{
+  "title": "Algorithm Name",
+  "inputSummary": "arr = [..]",
+  "initialArray": [..],
+  "referenceCode": "valid ${language} code",
+  "mermaidFlowchart": "flowchart TD\\n  A[Start] --> B[End]",
+  "finalResult": "...",
+  "steps": [
+    {
+      "stepIndex": 0,
+      "iteration": 0,
+      "line": 1,
+      "loopCondition": "...",
+      "currentIndex": 0,
+      "currentElement": 10,
+      "pointers": { "i": 0 },
+      "variables": { "i": 0 },
+      "arrayState": [10, 20],
+      "changedIndices": [],
+      "output": [],
+      "explanation": "..."
+    }
+  ]
+}`,
+      },
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ],
+    maxTokens: 1600,
+    temperature: 0.2,
+  });
+
+  const jsonCandidate = completion.content
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(jsonCandidate);
+  } catch {
+    throw new AppError(
+      'LM Studio did not return valid JSON for this custom dry run. Try selecting a built-in algorithm or rephrasing your prompt.',
+      422,
+      'AI_TRACE_PARSE_ERROR',
+    );
+  }
+
+  const parsed = aiTraceSchema.safeParse(parsedRaw);
+  if (!parsed.success) {
+    throw new AppError(
+      'AI-generated dry-run trace failed schema validation.',
+      422,
+      'AI_TRACE_VALIDATION_ERROR',
+    );
+  }
+
+  // Normalize sequential stepIndex and bounds safety
+  const normalizedSteps = parsed.data.steps.map((s, idx) => ({
+    ...s,
+    stepIndex: idx,
+    currentIndex:
+      s.currentIndex !== null &&
+      s.currentIndex >= 0 &&
+      s.currentIndex < s.arrayState.length
+        ? s.currentIndex
+        : null,
+  }));
+
+  const trace: ExecutionTrace = {
+    algorithm: 'custom',
+    ...parsed.data,
+    steps: normalizedSteps,
+  };
+
+  const validation = validateExecutionTrace(trace);
+  if (!validation.valid) {
+    throw new AppError(
+      `AI trace validation failed: ${validation.errors.join('; ')}`,
+      422,
+      'TRACE_VALIDATION_FAILED',
+    );
+  }
+
+  return trace;
+}
+
 export async function runDryRun(params: {
   algorithm?: AlgorithmKey;
   prompt?: string;
+  language?: ProgrammingLanguage;
   array?: number[];
   text?: string;
   target?: number;
@@ -128,19 +277,27 @@ export async function runDryRun(params: {
   validation: { valid: boolean; errors: string[] };
   aiSummary: string | null;
 }> {
+  const lang: ProgrammingLanguage = params.language ?? 'Python';
   const fromPrompt = params.prompt ? resolveAlgorithmFromPrompt(params.prompt) : null;
-  const algorithm = params.algorithm ?? fromPrompt?.algorithm ?? 'traversal';
 
-  const template = PLAYGROUND_TEMPLATES.find((t) => t.algorithm === algorithm);
-  const trace = generateExecutionTrace({
-    algorithm,
-    array: params.array ?? fromPrompt?.extractedArray ?? template?.defaultArray,
-    text: params.text ?? template?.defaultText,
-    target: params.target ?? fromPrompt?.extractedTarget ?? template?.defaultTarget,
-    index: params.index ?? template?.defaultIndex,
-    value: params.value ?? template?.defaultValue,
-    windowSize: params.windowSize ?? template?.defaultWindowSize,
-  });
+  let trace: ExecutionTrace;
+  if (params.prompt && !params.algorithm && fromPrompt?.algorithm === null) {
+    // Unknown/custom algorithm requested via prompt -> generate via LM Studio
+    trace = await generateAiCustomTrace(params.prompt, lang);
+  } else {
+    const algorithm = params.algorithm ?? fromPrompt?.algorithm ?? 'traversal';
+    const template = PLAYGROUND_TEMPLATES.find((t) => t.algorithm === algorithm);
+    trace = generateExecutionTrace({
+      algorithm,
+      array: params.array ?? fromPrompt?.extractedArray ?? template?.defaultArray,
+      text: params.text ?? template?.defaultText,
+      target: params.target ?? fromPrompt?.extractedTarget ?? template?.defaultTarget,
+      index: params.index ?? template?.defaultIndex,
+      value: params.value ?? template?.defaultValue,
+      windowSize: params.windowSize ?? template?.defaultWindowSize,
+    });
+    trace.referenceCode = getReferenceCodeForLanguage(algorithm, lang, trace.referenceCode);
+  }
 
   const validation = validateExecutionTrace(trace);
   if (!validation.valid) {
@@ -159,11 +316,11 @@ export async function runDryRun(params: {
           {
             role: 'system',
             content:
-              'You are DSA Mentor. Given a validated algorithm execution trace, write a concise 2-3 sentence summary explaining the key insight and why the trace terminates with this result.',
+              'You are Algorythm. Given a validated algorithm execution trace, write a concise 2-3 sentence summary explaining the key insight and why the trace terminates with this result.',
           },
           {
             role: 'user',
-            content: `Algorithm: ${trace.title}\nInput: ${trace.inputSummary}\nSteps: ${trace.steps.length}\nFinal Result: ${trace.finalResult}`,
+            content: `Algorithm: ${trace.title}\nLanguage: ${lang}\nInput: ${trace.inputSummary}\nSteps: ${trace.steps.length}\nFinal Result: ${trace.finalResult}`,
           },
         ],
         maxTokens: 180,
@@ -171,7 +328,6 @@ export async function runDryRun(params: {
       });
       aiSummary = completion.content.trim() || null;
     } catch {
-      // Never fail a validated dry run if local LM Studio is offline
       aiSummary = null;
     }
   }

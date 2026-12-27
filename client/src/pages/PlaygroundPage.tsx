@@ -44,6 +44,7 @@ export function PlaygroundPage() {
     async (opts: {
       algo?: AlgorithmKey;
       prompt?: string;
+      lang?: ProgrammingLanguage;
       arrText?: string;
       targetText?: string;
       winText?: string;
@@ -61,6 +62,7 @@ export function PlaygroundPage() {
         const res = await playgroundClient.runDryRun({
           algorithm: opts.prompt ? undefined : (opts.algo ?? algorithm),
           prompt: opts.prompt || undefined,
+          language: opts.lang ?? language,
           array: opts.prompt ? undefined : parsedArray.length > 0 ? parsedArray : undefined,
           target: Number(opts.targetText ?? targetInput),
           windowSize: Number(opts.winText ?? windowInput),
@@ -71,7 +73,12 @@ export function PlaygroundPage() {
 
         setTrace(res.trace);
         setAiSummary(res.aiSummary);
-        setAlgorithm(res.trace.algorithm);
+        if (res.trace.algorithm !== 'custom') {
+          setAlgorithm(res.trace.algorithm);
+        }
+        if (opts.prompt && res.trace.initialArray.length > 0) {
+          setArrayInput(res.trace.initialArray.join(', '));
+        }
         setDefaultCode(res.trace.referenceCode);
         setCode(res.trace.referenceCode);
         setHighlightedLine(res.trace.steps[0]?.line ?? null);
@@ -81,7 +88,16 @@ export function PlaygroundPage() {
         setLoading(false);
       }
     },
-    [algorithm, arrayInput, targetInput, windowInput, indexInput, valueInput, includeAiSummary],
+    [
+      algorithm,
+      language,
+      arrayInput,
+      targetInput,
+      windowInput,
+      indexInput,
+      valueInput,
+      includeAiSummary,
+    ],
   );
 
   useEffect(() => {
@@ -301,7 +317,16 @@ export function PlaygroundPage() {
             language={language}
             highlightedLine={highlightedLine}
             onChangeCode={setCode}
-            onChangeLanguage={setLanguage}
+            onChangeLanguage={(nextLang) => {
+              setLanguage(nextLang);
+              void executeDryRun({
+                lang: nextLang,
+                prompt:
+                  trace?.algorithm === 'custom' && promptInput.trim()
+                    ? promptInput.trim()
+                    : undefined,
+              });
+            }}
           />
         </div>
 

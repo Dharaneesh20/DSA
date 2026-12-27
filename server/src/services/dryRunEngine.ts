@@ -23,7 +23,12 @@ export type AlgorithmKey =
   | 'dll_lru_move_to_front'
   | 'cll_traversal'
   | 'cll_insert_tail'
-  | 'cll_josephus';
+  | 'cll_josephus'
+  | 'merge_sort'
+  | 'quick_sort'
+  | 'bubble_sort'
+  | 'insertion_sort'
+  | 'selection_sort';
 
 export interface ExecutionStep {
   stepIndex: number;
@@ -41,7 +46,7 @@ export interface ExecutionStep {
 }
 
 export interface ExecutionTrace {
-  algorithm: AlgorithmKey;
+  algorithm: AlgorithmKey | 'custom';
   title: string;
   inputSummary: string;
   initialArray: Array<number | string>;
@@ -1994,6 +1999,415 @@ function buildCllJosephusTrace(rawArr: number[], kRaw: number): ExecutionTrace {
   };
 }
 
+function buildMergeSortTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def merge_sort(arr, left, right):',
+    '    if left >= right: return',
+    '    mid = left + (right - left) // 2',
+    '    merge_sort(arr, left, mid)',
+    '    merge_sort(arr, mid + 1, right)',
+    '    merge(arr, left, mid, right)',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 1,
+    loopCondition: `left < right (0 < ${arr.length - 1})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: { left: 0, right: arr.length - 1 },
+    variables: { n: arr.length, left: 0, right: arr.length - 1, mid: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize Merge Sort on [${arr.join(', ')}].`,
+  });
+
+  let iter = 0;
+
+  function mergeSort(l: number, r: number) {
+    if (l >= r) return;
+    const mid = l + Math.floor((r - l) / 2);
+    iter += 1;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 3,
+      loopCondition: `left < right (${l} < ${r} -> true)`,
+      currentIndex: mid,
+      currentElement: arr[mid],
+      pointers: { left: l, mid, right: r },
+      variables: { left: l, mid, right: r },
+      arrayState: [...arr],
+      changedIndices: [],
+      output: [],
+      explanation: `Split range [${l}..${r}] at mid = ${mid} into [${l}..${mid}] and [${mid + 1}..${r}].`,
+    });
+
+    mergeSort(l, mid);
+    mergeSort(mid + 1, r);
+
+    const leftPart = arr.slice(l, mid + 1);
+    const rightPart = arr.slice(mid + 1, r + 1);
+    let i = 0;
+    let j = 0;
+    let k = l;
+    const changed: number[] = [];
+
+    while (i < leftPart.length && j < rightPart.length) {
+      if (leftPart[i] <= rightPart[j]) {
+        arr[k] = leftPart[i];
+        i += 1;
+      } else {
+        arr[k] = rightPart[j];
+        j += 1;
+      }
+      changed.push(k);
+      k += 1;
+    }
+    while (i < leftPart.length) {
+      arr[k] = leftPart[i];
+      changed.push(k);
+      i += 1;
+      k += 1;
+    }
+    while (j < rightPart.length) {
+      arr[k] = rightPart[j];
+      changed.push(k);
+      j += 1;
+      k += 1;
+    }
+
+    iter += 1;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 6,
+      loopCondition: `merge([${l}..${mid}], [${mid + 1}..${r}])`,
+      currentIndex: l,
+      currentElement: arr[l],
+      pointers: { left: l, mid, right: r },
+      variables: { left: l, mid, right: r },
+      arrayState: [...arr],
+      changedIndices: changed,
+      output: [`Merged [${l}..${r}] -> [${arr.slice(l, r + 1).join(', ')}]`],
+      explanation: `Merge sorted halves [${leftPart.join(', ')}] and [${rightPart.join(', ')}] into [${arr.slice(l, r + 1).join(', ')}].`,
+    });
+  }
+
+  mergeSort(0, arr.length - 1);
+
+  return {
+    algorithm: 'merge_sort',
+    title: 'Merge Sort (Divide & Conquer)',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["mergeSort(arr, left, right)"] --> B{"left < right?"}
+  B -- No --> C["Base case: 1 element"]
+  B -- Yes --> D["mid = (left + right) / 2"]
+  D --> E["Sort left half & right half"]
+  E --> F["Merge two sorted halves in O(n)"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildQuickSortTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def quick_sort(arr, low, high):',
+    '    if low >= high: return',
+    '    p = partition(arr, low, high)',
+    '    quick_sort(arr, low, p - 1)',
+    '    quick_sort(arr, p + 1, high)',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 1,
+    loopCondition: `low < high (0 < ${arr.length - 1})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: { low: 0, high: arr.length - 1 },
+    variables: { low: 0, high: arr.length - 1, pivot: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize Quick Sort on [${arr.join(', ')}].`,
+  });
+
+  let iter = 0;
+
+  function quickSort(low: number, high: number) {
+    if (low >= high) return;
+    const pivot = arr[high];
+    let i = low - 1;
+    const changed: number[] = [];
+
+    for (let j = low; j < high; j += 1) {
+      if (arr[j] <= pivot) {
+        i += 1;
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+        changed.push(i, j);
+      }
+    }
+    [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+    const p = i + 1;
+    changed.push(p, high);
+
+    iter += 1;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 3,
+      loopCondition: `partition([${low}..${high}], pivot=${pivot})`,
+      currentIndex: p,
+      currentElement: arr[p],
+      pointers: { low, pivot: p, high },
+      variables: { low, high, pivot, pivotIdx: p },
+      arrayState: [...arr],
+      changedIndices: Array.from(new Set(changed)),
+      output: [`Pivot ${pivot} placed at index ${p}`],
+      explanation: `Partitioned [${low}..${high}] around pivot ${pivot}: placed at index ${p}.`,
+    });
+
+    quickSort(low, p - 1);
+    quickSort(p + 1, high);
+  }
+
+  quickSort(0, arr.length - 1);
+
+  return {
+    algorithm: 'quick_sort',
+    title: 'Quick Sort (Lomuto Partition)',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["quickSort(low, high)"] --> B{"low < high?"}
+  B -- Yes --> C["Partition around pivot -> p"]
+  C --> D["quickSort(low, p - 1) & quickSort(p + 1, high)"]
+  B -- No --> E["Return"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildBubbleSortTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def bubble_sort(arr):',
+    '    n = len(arr)',
+    '    for i in range(n - 1):',
+    '        for j in range(n - 1 - i):',
+    '            if arr[j] > arr[j + 1]:',
+    '                arr[j], arr[j + 1] = arr[j + 1], arr[j]',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `n = ${arr.length}`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: {},
+    variables: { n: arr.length, i: 0, j: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize Bubble Sort on [${arr.join(', ')}].`,
+  });
+
+  let iter = 0;
+  for (let i = 0; i < arr.length - 1; i += 1) {
+    let swapped = false;
+    for (let j = 0; j < arr.length - 1 - i; j += 1) {
+      iter += 1;
+      const didSwap = arr[j] > arr[j + 1];
+      if (didSwap) {
+        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+        swapped = true;
+      }
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: didSwap ? 6 : 5,
+        loopCondition: `arr[${j}] > arr[${j + 1}] -> ${didSwap}`,
+        currentIndex: j,
+        currentElement: arr[j],
+        pointers: { j, next: j + 1 },
+        variables: { i, j, swapped },
+        arrayState: [...arr],
+        changedIndices: didSwap ? [j, j + 1] : [],
+        output: didSwap ? [`Swapped indices ${j} and ${j + 1}`] : [],
+        explanation: didSwap
+          ? `Swapped ${arr[j + 1]} and ${arr[j]} at indices ${j}, ${j + 1}.`
+          : `Indices ${j} and ${j + 1} already in order.`,
+      });
+    }
+    if (!swapped) break;
+  }
+
+  return {
+    algorithm: 'bubble_sort',
+    title: 'Bubble Sort',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Pass i = 0..n-2"] --> B["Compare arr[j] & arr[j+1]"]
+  B -- "arr[j] > arr[j+1]" --> C["Swap adjacent elements"]
+  C --> B`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildInsertionSortTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def insertion_sort(arr):',
+    '    for i in range(1, len(arr)):',
+    '        key = arr[i]',
+    '        j = i - 1',
+    '        while j >= 0 and arr[j] > key:',
+    '            arr[j + 1] = arr[j]; j -= 1',
+    '        arr[j + 1] = key',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 1,
+    loopCondition: `i = 1..${arr.length - 1}`,
+    currentIndex: 0,
+    currentElement: arr[0],
+    pointers: { sortedEnd: 0 },
+    variables: { i: null, key: null, j: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize Insertion Sort on [${arr.join(', ')}].`,
+  });
+
+  for (let i = 1; i < arr.length; i += 1) {
+    const key = arr[i];
+    let j = i - 1;
+    const changed: number[] = [];
+    while (j >= 0 && arr[j] > key) {
+      arr[j + 1] = arr[j];
+      changed.push(j + 1);
+      j -= 1;
+    }
+    arr[j + 1] = key;
+    changed.push(j + 1);
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i,
+      line: 7,
+      loopCondition: `insert key=${key} at index ${j + 1}`,
+      currentIndex: j + 1,
+      currentElement: key,
+      pointers: { i, insertPos: j + 1 },
+      variables: { i, key, insertPos: j + 1 },
+      arrayState: [...arr],
+      changedIndices: Array.from(new Set(changed)),
+      output: [`Inserted ${key} at index ${j + 1}`],
+      explanation: `Shifted larger elements right and inserted key ${key} at index ${j + 1}.`,
+    });
+  }
+
+  return {
+    algorithm: 'insertion_sort',
+    title: 'Insertion Sort',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Pick key = arr[i]"] --> B{"j >= 0 and arr[j] > key?"}
+  B -- Yes --> C["Shift arr[j] right, j--"]
+  C --> B
+  B -- No --> D["Place key at arr[j + 1]"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
+function buildSelectionSortTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def selection_sort(arr):',
+    '    for i in range(len(arr) - 1):',
+    '        min_idx = i',
+    '        for j in range(i + 1, len(arr)):',
+    '            if arr[j] < arr[min_idx]: min_idx = j',
+    '        arr[i], arr[min_idx] = arr[min_idx], arr[i]',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 1,
+    loopCondition: `i = 0..${arr.length - 2}`,
+    currentIndex: 0,
+    currentElement: arr[0],
+    pointers: { i: 0 },
+    variables: { i: 0, min_idx: null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize Selection Sort on [${arr.join(', ')}].`,
+  });
+
+  for (let i = 0; i < arr.length - 1; i += 1) {
+    let minIdx = i;
+    for (let j = i + 1; j < arr.length; j += 1) {
+      if (arr[j] < arr[minIdx]) minIdx = j;
+    }
+    [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 6,
+      loopCondition: `min_idx = ${minIdx}`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i, min_idx: minIdx },
+      variables: { i, min_idx: minIdx, minVal: arr[i] },
+      arrayState: [...arr],
+      changedIndices: i === minIdx ? [i] : [i, minIdx],
+      output: [`Placed min ${arr[i]} at index ${i}`],
+      explanation: `Found minimum ${arr[i]} at index ${minIdx} and swapped into index ${i}.`,
+    });
+  }
+
+  return {
+    algorithm: 'selection_sort',
+    title: 'Selection Sort',
+    inputSummary: `arr = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["i = 0..n-2"] --> B["Find min_idx in [i..n-1]"]
+  B --> C["Swap arr[i] and arr[min_idx]"]`,
+    steps,
+    finalResult: `[${arr.join(', ')}]`,
+  };
+}
+
 export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
   const arr = (input.array && input.array.length > 0 ? input.array : [10, 20, 30, 40]).slice(
     0,
@@ -2055,6 +2469,16 @@ export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
       return buildCllInsertTailTrace(arr, input.value ?? 50);
     case 'cll_josephus':
       return buildCllJosephusTrace(arr, input.windowSize ?? 2);
+    case 'merge_sort':
+      return buildMergeSortTrace(arr);
+    case 'quick_sort':
+      return buildQuickSortTrace(arr);
+    case 'bubble_sort':
+      return buildBubbleSortTrace(arr);
+    case 'insertion_sort':
+      return buildInsertionSortTrace(arr);
+    case 'selection_sort':
+      return buildSelectionSortTrace(arr);
   }
 }
 
