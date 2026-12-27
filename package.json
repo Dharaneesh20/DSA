@@ -1,0 +1,21 @@
+{
+  "name": "dsa-mentor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Locally hosted, AI-powered, adaptive DSA learning platform",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:client": "npm --workspace=client run dev",
+    "build": "npm --workspace=server run build && npm --workspace=client run build",
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "docker:check": "node scripts/check-docker.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+client/dist/
+server/dist/
+
+# Environment files
+.env
+.env.local
+server/.env
+client/.env
+
+# Logs
+*.log
+logs/
+
+# Student personal data (keep structure, ignore user files)
+storage/users/*
+!storage/users/.gitkeep
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

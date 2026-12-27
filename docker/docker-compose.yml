@@ -1,0 +1,19 @@
+services:
+  mongodb:
+    image: ${MONGO_DOCKER_IMAGE:-mongo:7}
+    container_name: ${MONGO_CONTAINER_NAME:-dsa-mentor-mongodb}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - dsa_mentor_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  dsa_mentor_mongo_data:
+    name: ${MONGO_VOLUME_NAME:-dsa_mentor_mongo_data}
