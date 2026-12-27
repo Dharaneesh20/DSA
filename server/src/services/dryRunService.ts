@@ -64,6 +64,16 @@ export const PLAYGROUND_TEMPLATES: PlaygroundTemplate[] = [
   { algorithm: 'string_reverse', title: 'String Reversal', defaultArray: [], defaultText: 'hello' },
   { algorithm: 'string_sliding_window', title: 'Longest Unique Substring', defaultArray: [], defaultText: 'abcabcbb' },
   { algorithm: 'string_kmp_prefix', title: 'KMP Prefix Table (LPS)', defaultArray: [], defaultText: 'ababaca' },
+  { algorithm: 'sll_traversal', title: 'Singly Linked List Traversal', defaultArray: [10, 20, 30, 40] },
+  { algorithm: 'sll_insert_head', title: 'SLL Insert at Head', defaultArray: [10, 20, 30], defaultValue: 5 },
+  { algorithm: 'sll_reverse', title: 'SLL In-Place Reversal', defaultArray: [1, 2, 3, 4] },
+  { algorithm: 'sll_fast_slow', title: 'SLL Fast & Slow Pointers', defaultArray: [1, 2, 3, 4, 5] },
+  { algorithm: 'dll_bidirectional', title: 'DLL Bidirectional Traversal', defaultArray: [10, 20, 30, 40] },
+  { algorithm: 'dll_insert_delete', title: 'DLL O(1) Node Unlinking', defaultArray: [10, 20, 30, 40], defaultIndex: 1 },
+  { algorithm: 'dll_lru_move_to_front', title: 'DLL LRU Move-to-Front', defaultArray: [10, 20, 30, 40] },
+  { algorithm: 'cll_traversal', title: 'CLL Ring Traversal', defaultArray: [10, 20, 30, 40] },
+  { algorithm: 'cll_insert_tail', title: 'CLL O(1) Tail Insertion', defaultArray: [10, 20, 30], defaultValue: 50 },
+  { algorithm: 'cll_josephus', title: 'CLL Josephus Elimination', defaultArray: [1, 2, 3, 4, 5], defaultWindowSize: 2 },
 ];
 
 export function resolveAlgorithmFromPrompt(prompt: string): {

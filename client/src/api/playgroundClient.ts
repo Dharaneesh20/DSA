@@ -15,7 +15,17 @@ export type AlgorithmKey =
   | 'string_palindrome'
   | 'string_reverse'
   | 'string_sliding_window'
-  | 'string_kmp_prefix';
+  | 'string_kmp_prefix'
+  | 'sll_traversal'
+  | 'sll_insert_head'
+  | 'sll_reverse'
+  | 'sll_fast_slow'
+  | 'dll_bidirectional'
+  | 'dll_insert_delete'
+  | 'dll_lru_move_to_front'
+  | 'cll_traversal'
+  | 'cll_insert_tail'
+  | 'cll_josephus';
 
 export interface PlaygroundTemplate {
   algorithm: AlgorithmKey;

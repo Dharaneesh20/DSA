@@ -13,7 +13,17 @@ export type AlgorithmKey =
   | 'string_palindrome'
   | 'string_reverse'
   | 'string_sliding_window'
-  | 'string_kmp_prefix';
+  | 'string_kmp_prefix'
+  | 'sll_traversal'
+  | 'sll_insert_head'
+  | 'sll_reverse'
+  | 'sll_fast_slow'
+  | 'dll_bidirectional'
+  | 'dll_insert_delete'
+  | 'dll_lru_move_to_front'
+  | 'cll_traversal'
+  | 'cll_insert_tail'
+  | 'cll_josephus';
 
 export interface ExecutionStep {
   stepIndex: number;
@@ -1313,6 +1323,677 @@ function buildKmpPrefixTrace(pattern: string): ExecutionTrace {
   };
 }
 
+function buildSllTraversalTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const output: string[] = [];
+  const referenceCode = [
+    'def traverse_list(head):',
+    '    curr = head',
+    '    while curr is not None:',
+    '        emit(curr.val)',
+    '        curr = curr.next',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'curr = head',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { curr: 0 } : {},
+    variables: { curr: arr[0] ?? null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Start at head node (${arr[0] ?? 'null'}).`,
+  });
+
+  for (let i = 0; i < arr.length; i += 1) {
+    output.push(String(arr[i]));
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 4,
+      loopCondition: `curr != null (node ${arr[i]})`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { curr: i },
+      variables: { 'curr.val': arr[i], next: arr[i + 1] ?? 'null' },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [...output],
+      explanation: `Visit node with value ${arr[i]}, then follow curr = curr.next.`,
+    });
+  }
+
+  return {
+    algorithm: 'sll_traversal',
+    title: 'Singly Linked List Traversal',
+    inputSummary: `list = [${arr.join(' -> ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["curr = head"] --> B{"curr != null?"}
+  B -- Yes --> C["Process curr.val; curr = curr.next"]
+  C --> B
+  B -- No --> D["Done"]`,
+    steps,
+    finalResult: `[${output.join(' -> ')}]`,
+  };
+}
+
+function buildSllInsertHeadTrace(arr: number[], value: number): ExecutionTrace {
+  const referenceCode = [
+    'def insert_at_head(head, val):',
+    '    new_node = ListNode(val)',
+    '    new_node.next = head',
+    '    head = new_node',
+    '    return head',
+  ].join('\n');
+
+  const result = [value, ...arr];
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 2,
+      loopCondition: `Create newNode(${value})`,
+      currentIndex: 0,
+      currentElement: arr[0] ?? null,
+      pointers: arr.length > 0 ? { head: 0 } : {},
+      variables: { newNode: value, head: arr[0] ?? null },
+      arrayState: [...arr],
+      changedIndices: [],
+      output: [],
+      explanation: `Allocate newNode(${value}) while head points to ${arr[0] ?? 'null'}.`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 3,
+      loopCondition: 'newNode.next = head',
+      currentIndex: 0,
+      currentElement: value,
+      pointers: { newNode: 0, oldHead: 1 },
+      variables: { 'newNode.next': arr[0] ?? null, head: arr[0] ?? null },
+      arrayState: [...result],
+      changedIndices: [0],
+      output: [`Linked ${value} -> ${arr[0] ?? 'null'}`],
+      explanation: `Point newNode.next to old head (${arr[0] ?? 'null'}).`,
+    },
+    {
+      stepIndex: 2,
+      iteration: 2,
+      line: 4,
+      loopCondition: 'head = newNode',
+      currentIndex: 0,
+      currentElement: value,
+      pointers: { head: 0 },
+      variables: { head: value },
+      arrayState: [...result],
+      changedIndices: [0],
+      output: [`New list: ${result.join(' -> ')}`],
+      explanation: `Update head = newNode(${value}) in O(1) time with zero shifts.`,
+    },
+  ];
+
+  return {
+    algorithm: 'sll_insert_head',
+    title: 'Insert at Head (Singly Linked List)',
+    inputSummary: `list = [${arr.join(' -> ')}], val = ${value}`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["newNode = Node(val)"] --> B["newNode.next = head"]
+  B --> C["head = newNode (O(1))"]`,
+    steps,
+    finalResult: `[${result.join(' -> ')}]`,
+  };
+}
+
+function buildSllReverseTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def reverse_list(head):',
+    '    prev, curr = None, head',
+    '    while curr is not None:',
+    '        nxt = curr.next',
+    '        curr.next = prev',
+    '        prev = curr; curr = nxt',
+    '    return prev',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'prev = null, curr = head',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { curr: 0 } : {},
+    variables: { prev: null, curr: arr[0] ?? null, next: arr[1] ?? null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize prev = null and curr = head (${arr[0] ?? 'null'}).`,
+  });
+
+  const reversedPrefix: number[] = [];
+  for (let i = 0; i < arr.length; i += 1) {
+    const val = arr[i];
+    reversedPrefix.unshift(val);
+    const display = [...reversedPrefix, ...arr.slice(i + 1)];
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 5,
+      loopCondition: `curr != null (node ${val})`,
+      currentIndex: 0,
+      currentElement: val,
+      pointers: { prev: 0, ...(i + 1 < arr.length ? { curr: i + 1 } : {}) },
+      variables: {
+        prev: val,
+        curr: arr[i + 1] ?? null,
+        reversedSoFar: `[${reversedPrefix.join(' -> ')}]`,
+      },
+      arrayState: display,
+      changedIndices: [0],
+      output: [`Reversed prefix: ${reversedPrefix.join(' -> ')}`],
+      explanation: `Reverse pointer of ${val} to point to previous node, advance prev = ${val}, curr = ${arr[i + 1] ?? 'null'}.`,
+    });
+  }
+
+  return {
+    algorithm: 'sll_reverse',
+    title: 'In-Place Singly Linked List Reversal',
+    inputSummary: `list = [${rawArr.join(' -> ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["prev = null, curr = head"] --> B{"curr != null?"}
+  B -- Yes --> C["nxt = curr.next; curr.next = prev"]
+  C --> D["prev = curr; curr = nxt"]
+  D --> B
+  B -- No --> E["Return prev"]`,
+    steps,
+    finalResult: `[${reversedPrefix.join(' -> ')}]`,
+  };
+}
+
+function buildSllFastSlowTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def middle_node(head):',
+    '    slow = fast = head',
+    '    while fast is not None and fast.next is not None:',
+    '        slow = slow.next',
+    '        fast = fast.next.next',
+    '    return slow',
+  ].join('\n');
+
+  let slow = 0;
+  let fast = 0;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'slow = fast = head',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { slow: 0, fast: 0 } : {},
+    variables: { slowIdx: 0, fastIdx: 0, 'slow.val': arr[0] ?? null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Start both slow and fast pointers at head (${arr[0] ?? 'null'}).`,
+  });
+
+  while (fast < arr.length && fast + 1 < arr.length) {
+    iter += 1;
+    slow += 1;
+    fast += 2;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 5,
+      loopCondition: `fast != null && fast.next != null`,
+      currentIndex: slow,
+      currentElement: arr[slow],
+      pointers: { slow, ...(fast < arr.length ? { fast } : {}) },
+      variables: {
+        slowIdx: slow,
+        fastIdx: fast < arr.length ? fast : 'null',
+        'slow.val': arr[slow],
+      },
+      arrayState: [...arr],
+      changedIndices: [slow],
+      output: [`slow at index ${slow} (${arr[slow]})`],
+      explanation: `Advance slow by 1 (-> ${arr[slow]}) and fast by 2 (-> ${arr[fast] ?? 'null'}).`,
+    });
+  }
+
+  return {
+    algorithm: 'sll_fast_slow',
+    title: 'Fast & Slow Pointers (Middle Node)',
+    inputSummary: `list = [${arr.join(' -> ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["slow = head, fast = head"] --> B{"fast != null && fast.next != null?"}
+  B -- Yes --> C["slow = slow.next; fast = fast.next.next"]
+  C --> B
+  B -- No --> D["Return slow"]`,
+    steps,
+    finalResult: `Middle node: ${arr[slow] ?? 'null'} (index ${slow})`,
+  };
+}
+
+function buildDllBidirectionalTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const output: string[] = [];
+  const referenceCode = [
+    'def traverse_bidirectional(head, tail):',
+    '    curr = head',
+    '    while curr is not None:',
+    '        emit(curr.val); curr = curr.next',
+    '    curr = tail',
+    '    while curr is not None:',
+    '        emit(curr.val); curr = curr.prev',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: 'Start forward traversal from head',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { head: 0, curr: 0, tail: arr.length - 1 } : {},
+    variables: { direction: 'forward', curr: arr[0] ?? null },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize curr = head (${arr[0] ?? 'null'}) with tail at ${arr[arr.length - 1] ?? 'null'}.`,
+  });
+
+  for (let i = 0; i < arr.length; i += 1) {
+    output.push(`-> ${arr[i]}`);
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: 4,
+      loopCondition: `Forward: curr != null (${arr[i]})`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { curr: i, tail: arr.length - 1 },
+      variables: { direction: 'forward', curr: arr[i] },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [...output],
+      explanation: `Forward step: visit ${arr[i]} and move curr = curr.next.`,
+    });
+  }
+
+  for (let i = arr.length - 1; i >= 0; i -= 1) {
+    output.push(`<- ${arr[i]}`);
+    steps.push({
+      stepIndex: steps.length,
+      iteration: steps.length,
+      line: 7,
+      loopCondition: `Backward: curr != null (${arr[i]})`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { head: 0, curr: i },
+      variables: { direction: 'backward', curr: arr[i] },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [...output],
+      explanation: `Backward step via prev pointer: visit ${arr[i]} and move curr = curr.prev.`,
+    });
+  }
+
+  return {
+    algorithm: 'dll_bidirectional',
+    title: 'Doubly Linked List Bidirectional Traversal',
+    inputSummary: `dll = [${arr.join(' <-> ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["curr = head"] --> B["Walk .next until null"]
+  B --> C["curr = tail"]
+  C --> D["Walk .prev until null"]`,
+    steps,
+    finalResult: output.join(' '),
+  };
+}
+
+function buildDllInsertDeleteTrace(rawArr: number[], indexRaw: number): ExecutionTrace {
+  const arr = [...rawArr];
+  const idx = Math.max(0, Math.min(indexRaw, Math.max(0, arr.length - 1)));
+  const removed = arr[idx];
+  const after = arr.filter((_, i) => i !== idx);
+  const referenceCode = [
+    'def remove_node(node):',
+    '    prev_node = node.prev',
+    '    next_node = node.next',
+    '    prev_node.next = next_node',
+    '    next_node.prev = prev_node',
+  ].join('\n');
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 2,
+      loopCondition: `Target node = ${removed} at index ${idx}`,
+      currentIndex: idx,
+      currentElement: removed,
+      pointers: {
+        ...(idx > 0 ? { prev: idx - 1 } : {}),
+        node: idx,
+        ...(idx + 1 < arr.length ? { next: idx + 1 } : {}),
+      },
+      variables: { node: removed, prev: arr[idx - 1] ?? 'sentinel', next: arr[idx + 1] ?? 'sentinel' },
+      arrayState: [...arr],
+      changedIndices: [idx],
+      output: [],
+      explanation: `Given direct reference to node(${removed}), capture prev and next in O(1).`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 4,
+      loopCondition: 'prev_node.next = next_node',
+      currentIndex: idx > 0 ? idx - 1 : null,
+      currentElement: arr[idx - 1] ?? null,
+      pointers: { ...(idx > 0 ? { prev: idx - 1 } : {}), ...(idx + 1 < arr.length ? { next: idx + 1 } : {}) },
+      variables: { 'prev.next': arr[idx + 1] ?? 'sentinel', 'next.prev': arr[idx - 1] ?? 'sentinel' },
+      arrayState: [...after],
+      changedIndices: [],
+      output: [`Unlinked node(${removed}) in O(1)`],
+      explanation: `Bypass node(${removed}) by linking prev.next = next and next.prev = prev.`,
+    },
+  ];
+
+  return {
+    algorithm: 'dll_insert_delete',
+    title: 'O(1) Node Unlinking in Doubly Linked List',
+    inputSummary: `dll = [${rawArr.join(' <-> ')}], remove(${removed})`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["Capture prev = node.prev, next = node.next"] --> B["prev.next = next"]
+  B --> C["next.prev = prev (O(1))"]`,
+    steps,
+    finalResult: `[${after.join(' <-> ')}]`,
+  };
+}
+
+function buildDllLruTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const accessed = arr[arr.length - 1] ?? 10;
+  const moved = [accessed, ...arr.slice(0, -1)];
+  const referenceCode = [
+    'def move_to_front(head, node):',
+    '    unlink(node)          # O(1)',
+    '    insert_after(head, node) # O(1)',
+  ].join('\n');
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 1,
+      loopCondition: `Cache hit on key ${accessed}`,
+      currentIndex: arr.length - 1,
+      currentElement: accessed,
+      pointers: { mru: 0, target: arr.length - 1 },
+      variables: { hitKey: accessed, order: `[${arr.join(', ')}]` },
+      arrayState: [...arr],
+      changedIndices: [arr.length - 1],
+      output: [`Cache hit(${accessed})`],
+      explanation: `Key ${accessed} is currently at the LRU position (index ${arr.length - 1}).`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 2,
+      loopCondition: 'Unlink target in O(1)',
+      currentIndex: null,
+      currentElement: null,
+      pointers: { mru: 0 },
+      variables: { unlinked: accessed },
+      arrayState: arr.slice(0, -1),
+      changedIndices: [],
+      output: [`Unlinked ${accessed}`],
+      explanation: `Unlink ${accessed} using its prev/next pointers in O(1).`,
+    },
+    {
+      stepIndex: 2,
+      iteration: 2,
+      line: 3,
+      loopCondition: 'Insert at MRU front in O(1)',
+      currentIndex: 0,
+      currentElement: accessed,
+      pointers: { mru: 0, lru: moved.length - 1 },
+      variables: { mru: accessed, lru: moved[moved.length - 1] },
+      arrayState: [...moved],
+      changedIndices: [0],
+      output: [`MRU order: [${moved.join(', ')}]`],
+      explanation: `Insert ${accessed} right after head sentinel. Total LRU update: O(1).`,
+    },
+  ];
+
+  return {
+    algorithm: 'dll_lru_move_to_front',
+    title: 'LRU Cache Move-to-Front (DLL)',
+    inputSummary: `cache = [${rawArr.join(' <-> ')}], get(${accessed})`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["Map lookup -> node in O(1)"] --> B["Unlink node in O(1)"]
+  B --> C["Insert after head sentinel in O(1)"]`,
+    steps,
+    finalResult: `[${moved.join(' <-> ')}]`,
+  };
+}
+
+function buildCllTraversalTrace(arr: number[]): ExecutionTrace {
+  const steps: ExecutionStep[] = [];
+  const output: string[] = [];
+  const referenceCode = [
+    'def traverse_cll(head):',
+    '    if head is None: return',
+    '    curr = head',
+    '    while True:',
+    '        emit(curr.val)',
+    '        curr = curr.next',
+    '        if curr is head: break',
+  ].join('\n');
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 3,
+    loopCondition: 'curr = head (ring start)',
+    currentIndex: arr.length > 0 ? 0 : null,
+    currentElement: arr[0] ?? null,
+    pointers: arr.length > 0 ? { head: 0, curr: 0, tail: arr.length - 1 } : {},
+    variables: { head: arr[0] ?? null, curr: arr[0] ?? null, wrapped: false },
+    arrayState: [...arr],
+    changedIndices: [],
+    output: [],
+    explanation: `Start at head (${arr[0] ?? 'null'}); tail (${arr[arr.length - 1] ?? 'null'}) links back to head.`,
+  });
+
+  for (let i = 0; i < arr.length; i += 1) {
+    output.push(String(arr[i]));
+    const nextIdx = (i + 1) % arr.length;
+    const wrapped = nextIdx === 0;
+    steps.push({
+      stepIndex: steps.length,
+      iteration: i + 1,
+      line: wrapped ? 7 : 5,
+      loopCondition: wrapped ? 'curr.next == head -> break' : `curr != head`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { head: 0, curr: i },
+      variables: { 'curr.val': arr[i], nextNode: arr[nextIdx], wrapped },
+      arrayState: [...arr],
+      changedIndices: [i],
+      output: [...output],
+      explanation: wrapped
+        ? `Visit ${arr[i]}; curr.next wraps back to head (${arr[0]}), so terminate loop.`
+        : `Visit ${arr[i]} and advance curr = curr.next (${arr[nextIdx]}).`,
+    });
+  }
+
+  return {
+    algorithm: 'cll_traversal',
+    title: 'Circular Linked List Traversal',
+    inputSummary: `ring = [${arr.join(' -> ')} -> (head)]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["curr = head"] --> B["Process curr.val; curr = curr.next"]
+  B --> C{"curr == head?"}
+  C -- No --> B
+  C -- Yes --> D["Stop (full ring visited)"]`,
+    steps,
+    finalResult: `[${output.join(' -> ')}]`,
+  };
+}
+
+function buildCllInsertTailTrace(arr: number[], value: number): ExecutionTrace {
+  const after = [...arr, value];
+  const referenceCode = [
+    'def insert_tail_cll(tail, val):',
+    '    node = Node(val)',
+    '    node.next = tail.next  # point to head',
+    '    tail.next = node',
+    '    return node            # new tail',
+  ].join('\n');
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 2,
+      loopCondition: `Create node(${value}), head = ${arr[0] ?? value}`,
+      currentIndex: arr.length - 1,
+      currentElement: arr[arr.length - 1] ?? null,
+      pointers: arr.length > 0 ? { head: 0, tail: arr.length - 1 } : {},
+      variables: { newNode: value, head: arr[0] ?? value, tail: arr[arr.length - 1] ?? null },
+      arrayState: [...arr],
+      changedIndices: [],
+      output: [],
+      explanation: `With a tail pointer, head is tail.next (${arr[0] ?? 'null'}).`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 4,
+      loopCondition: 'node.next = head; tail.next = node',
+      currentIndex: after.length - 1,
+      currentElement: value,
+      pointers: { head: 0, oldTail: Math.max(0, arr.length - 1), newTail: after.length - 1 },
+      variables: { 'node.next': after[0], newTail: value },
+      arrayState: [...after],
+      changedIndices: [after.length - 1],
+      output: [`Inserted ${value} at tail in O(1)`],
+      explanation: `Link ${value}.next -> head (${after[0]}), oldTail.next -> ${value}, and return ${value} as new tail.`,
+    },
+  ];
+
+  return {
+    algorithm: 'cll_insert_tail',
+    title: 'O(1) Tail Insertion in Circular List',
+    inputSummary: `ring = [${arr.join(' -> ')}], val = ${value}`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["node.next = tail.next (head)"] --> B["tail.next = node"]
+  B --> C["tail = node (O(1))"]`,
+    steps,
+    finalResult: `[${after.join(' -> ')} -> (head)]`,
+  };
+}
+
+function buildCllJosephusTrace(rawArr: number[], kRaw: number): ExecutionTrace {
+  const ring = [...rawArr];
+  const k = Math.max(1, kRaw);
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def josephus_cll(n, k):',
+    '    # Simulate circular elimination of every k-th node',
+    '    idx = 0',
+    '    while len(ring) > 1:',
+    '        idx = (idx + k - 1) % len(ring)',
+    '        ring.pop(idx)',
+    '    return ring[0]',
+  ].join('\n');
+
+  let idx = 0;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 3,
+    loopCondition: `Start Josephus with k = ${k}`,
+    currentIndex: 0,
+    currentElement: ring[0] ?? null,
+    pointers: ring.length > 0 ? { start: 0 } : {},
+    variables: { k, remaining: ring.length },
+    arrayState: [...ring],
+    changedIndices: [],
+    output: [],
+    explanation: `Circular ring of ${ring.length} players, eliminating every ${k}-th player.`,
+  });
+
+  while (ring.length > 1) {
+    iter += 1;
+    idx = (idx + k - 1) % ring.length;
+    const eliminated = ring[idx];
+    ring.splice(idx, 1);
+    if (idx >= ring.length) idx = 0;
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 6,
+      loopCondition: `remaining = ${ring.length} > 1`,
+      currentIndex: ring.length > 0 ? idx : null,
+      currentElement: ring[idx] ?? null,
+      pointers: ring.length > 0 ? { nextStart: idx } : {},
+      variables: { k, eliminated, remaining: ring.length },
+      arrayState: [...ring],
+      changedIndices: [],
+      output: [`Eliminated ${eliminated}`],
+      explanation: `Eliminate ${eliminated}; ${ring.length} left, next count starts at ${ring[idx]}.`,
+    });
+  }
+
+  return {
+    algorithm: 'cll_josephus',
+    title: 'Josephus Circular Elimination',
+    inputSummary: `players = [${rawArr.join(', ')}], k = ${k}`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Start at head"] --> B{"len(ring) > 1?"}
+  B -- Yes --> C["Advance k - 1 steps; unlink k-th node"]
+  C --> B
+  B -- No --> D["Return survivor"]`,
+    steps,
+    finalResult: `Survivor: ${ring[0] ?? 'none'}`,
+  };
+}
+
 export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
   const arr = (input.array && input.array.length > 0 ? input.array : [10, 20, 30, 40]).slice(
     0,
@@ -1354,6 +2035,26 @@ export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
       return buildStringSlidingWindowTrace(text === 'abca' ? 'abcabcbb' : text);
     case 'string_kmp_prefix':
       return buildKmpPrefixTrace(input.text ?? 'ababaca');
+    case 'sll_traversal':
+      return buildSllTraversalTrace(arr);
+    case 'sll_insert_head':
+      return buildSllInsertHeadTrace(arr, input.value ?? 5);
+    case 'sll_reverse':
+      return buildSllReverseTrace(arr);
+    case 'sll_fast_slow':
+      return buildSllFastSlowTrace(arr);
+    case 'dll_bidirectional':
+      return buildDllBidirectionalTrace(arr);
+    case 'dll_insert_delete':
+      return buildDllInsertDeleteTrace(arr, input.index ?? 1);
+    case 'dll_lru_move_to_front':
+      return buildDllLruTrace(arr);
+    case 'cll_traversal':
+      return buildCllTraversalTrace(arr);
+    case 'cll_insert_tail':
+      return buildCllInsertTailTrace(arr, input.value ?? 50);
+    case 'cll_josephus':
+      return buildCllJosephusTrace(arr, input.windowSize ?? 2);
   }
 }
 

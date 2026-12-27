@@ -1,7 +1,10 @@
 import { ARRAYS_ENRICHMENTS } from './arraysEnrichments.js';
 import { ARRAYS_CURRICULUM_PART_1 } from './arraysLessonsPart1.js';
 import { ARRAYS_LESSONS_PART_2 } from './arraysLessonsPart2.js';
+import { CIRCULAR_LINKED_LISTS_TOPIC } from './circularLinkedListLessons.js';
 import { validateComplexityMetadata } from './complexityValidator.js';
+import { DOUBLY_LINKED_LISTS_TOPIC } from './doublyLinkedListLessons.js';
+import { SINGLY_LINKED_LISTS_TOPIC } from './singlyLinkedListLessons.js';
 import { STRINGS_TOPIC } from './stringsLessons.js';
 import type { CurriculumLesson, CurriculumTopic } from './types.js';
 
@@ -52,7 +55,13 @@ export const ARRAYS_TOPIC: CurriculumTopic = {
 };
 
 // Validate complexity metadata on load so unsupported complexity labels are caught immediately
-for (const topic of [ARRAYS_TOPIC, STRINGS_TOPIC]) {
+for (const topic of [
+  ARRAYS_TOPIC,
+  STRINGS_TOPIC,
+  SINGLY_LINKED_LISTS_TOPIC,
+  DOUBLY_LINKED_LISTS_TOPIC,
+  CIRCULAR_LINKED_LISTS_TOPIC,
+]) {
   const complexityCheck = validateComplexityMetadata(topic);
   if (!complexityCheck.valid) {
     throw new Error(`Invalid complexity metadata: ${complexityCheck.errors.join('; ')}`);
@@ -60,9 +69,20 @@ for (const topic of [ARRAYS_TOPIC, STRINGS_TOPIC]) {
 }
 
 // Active implemented topics (expanded topic-by-topic after user approval)
-export const CURRICULUM_TOPICS: CurriculumTopic[] = [ARRAYS_TOPIC, STRINGS_TOPIC];
+export const CURRICULUM_TOPICS: CurriculumTopic[] = [
+  ARRAYS_TOPIC,
+  STRINGS_TOPIC,
+  SINGLY_LINKED_LISTS_TOPIC,
+  DOUBLY_LINKED_LISTS_TOPIC,
+  CIRCULAR_LINKED_LISTS_TOPIC,
+];
 
-export { STRINGS_TOPIC };
+export {
+  CIRCULAR_LINKED_LISTS_TOPIC,
+  DOUBLY_LINKED_LISTS_TOPIC,
+  SINGLY_LINKED_LISTS_TOPIC,
+  STRINGS_TOPIC,
+};
 
 export function getTopicBySlug(topicSlug: string): CurriculumTopic | undefined {
   return CURRICULUM_TOPICS.find((t) => t.slug === topicSlug);
