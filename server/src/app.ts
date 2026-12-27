@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/authRoutes.js';
 import { dashboardRouter } from './routes/dashboardRoutes.js';
 import { healthRouter } from './routes/healthRoutes.js';
+import { tutorRouter } from './routes/tutorRoutes.js';
 import { logger } from './utils/logger.js';
 
 export function createApp() {
@@ -36,6 +37,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/tutor', tutorRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -28,16 +28,28 @@ export function Navbar() {
 
           <nav className="hidden items-center gap-1 sm:flex">
             {isAuthenticated && (
-              <Link
-                to="/dashboard"
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  isActive('/dashboard')
-                    ? 'bg-white/10 text-white'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                }`}
-              >
-                Dashboard
-              </Link>
+              <>
+                <Link
+                  to="/dashboard"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isActive('/dashboard')
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  Dashboard
+                </Link>
+                <Link
+                  to="/tutor"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isActive('/tutor')
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  AI Tutor
+                </Link>
+              </>
             )}
             <Link
               to="/status"

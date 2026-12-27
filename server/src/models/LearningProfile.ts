@@ -1,11 +1,21 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
+export interface IStrategyEvidence {
+  conceptFirst: number;
+  codeFirst: number;
+  visualFirst: number;
+  problemFirst: number;
+  exampleFirst: number;
+}
+
 export interface ILearningProfile extends Document {
   userId: Types.ObjectId;
   personaFilePath: string;
   masteredConcepts: string[];
   revisionConcepts: string[];
   commonMistakes: string[];
+  unresolvedQuestions: string[];
+  strategyEvidence: IStrategyEvidence;
   learningSpeed: 'steady' | 'fast' | 'deliberate';
   streakDays: number;
   lastActiveDate: Date | null;
@@ -13,6 +23,17 @@ export interface ILearningProfile extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const strategyEvidenceSchema = new Schema<IStrategyEvidence>(
+  {
+    conceptFirst: { type: Number, default: 0, min: 0 },
+    codeFirst: { type: Number, default: 0, min: 0 },
+    visualFirst: { type: Number, default: 0, min: 0 },
+    problemFirst: { type: Number, default: 0, min: 0 },
+    exampleFirst: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false },
+);
 
 const learningProfileSchema = new Schema<ILearningProfile>(
   {
@@ -38,6 +59,14 @@ const learningProfileSchema = new Schema<ILearningProfile>(
     commonMistakes: {
       type: [String],
       default: [],
+    },
+    unresolvedQuestions: {
+      type: [String],
+      default: [],
+    },
+    strategyEvidence: {
+      type: strategyEvidenceSchema,
+      default: () => ({}),
     },
     learningSpeed: {
       type: String,

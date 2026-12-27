@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { authClient } from '../api/authClient';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -309,8 +310,14 @@ export function DashboardPage() {
             </p>
           </div>
 
-          <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3 text-xs text-slate-400">
-            {data.recommendedNextLesson.note}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3 text-xs text-slate-400">
+            <span>Start an adaptive local AI tutoring session on this topic.</span>
+            <Link
+              to="/tutor"
+              className="rounded-lg bg-indigo-500 px-3.5 py-1.5 font-semibold text-white transition hover:bg-indigo-400"
+            >
+              Open AI Tutor →
+            </Link>
           </div>
         </div>
 

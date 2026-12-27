@@ -1,4 +1,6 @@
+import net from 'node:net';
 import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
 
 export interface SearxngHealthResult {
   service: 'searxng';
@@ -10,8 +12,193 @@ export interface SearxngHealthResult {
   checkedAt: string;
 }
 
+export interface ResearchSource {
+  title: string;
+  url: string;
+  snippet: string;
+  extractedText: string | null;
+}
+
+export interface ResearchResult {
+  triggered: boolean;
+  queryUsed: string | null;
+  sources: ResearchSource[];
+  error: string | null;
+}
+
+interface SearxngRawResult {
+  title?: string;
+  url?: string;
+  content?: string;
+}
+
 interface SearxngSearchResponse {
-  results?: unknown[];
+  results?: SearxngRawResult[];
+}
+
+const RESEARCH_TRIGGER_PATTERNS = [
+  /\b(reference|references|citation|source|sources|paper|article|docs|documentation)\b/i,
+  /\b(latest|recent|modern|benchmark|benchmarks|standard library|stl|collections)\b/i,
+  /\b(search|look up|find online|external)\b/i,
+];
+
+export function shouldTriggerResearch(message: string, forceResearch = false): boolean {
+  if (forceResearch) return true;
+  return RESEARCH_TRIGGER_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+export function buildDsaSearchQuery(userQuery: string, topicTitle?: string | null): string {
+  // Strip potentially sensitive tokens and keep query strictly DSA-focused
+  const cleaned = userQuery
+    .replace(/[^\w\s+#.-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 140);
+
+  const topicPrefix = topicTitle ? `${topicTitle} ` : '';
+  return `${topicPrefix}${cleaned} data structures algorithms`.trim();
+}
+
+function isSafeExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host === '::1' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.')
+    ) {
+      return false;
+    }
+
+    if (net.isIPv4(host)) {
+      const [a, b] = host.split('.').map(Number);
+      if (a === 172 && b >= 16 && b <= 31) return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeExtractedHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 1500);
+}
+
+async function fetchAndExtractWebpage(url: string): Promise<string | null> {
+  if (!isSafeExternalUrl(url)) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'text/html,text/plain;q=0.9',
+        'User-Agent': 'DSA-Mentor-Local-Research/0.1',
+      },
+      signal: AbortSignal.timeout(Math.min(env.SEARXNG_TIMEOUT_MS, 4000)),
+    });
+
+    if (!response.ok) return null;
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
+      return null;
+    }
+
+    const raw = await response.text();
+    const cleaned = sanitizeExtractedHtml(raw.slice(0, 100_000));
+    return cleaned.length > 40 ? cleaned : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function researchTopicWithSearxng(
+  userQuery: string,
+  topicTitle?: string | null,
+): Promise<ResearchResult> {
+  const queryUsed = buildDsaSearchQuery(userQuery, topicTitle);
+  const baseUrl = env.SEARXNG_BASE_URL.replace(/\/+$/, '');
+  const searchUrl = `${baseUrl}/search?q=${encodeURIComponent(queryUsed)}&format=json&categories=general,it`;
+
+  try {
+    const response = await fetch(searchUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(env.SEARXNG_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      return {
+        triggered: true,
+        queryUsed,
+        sources: [],
+        error: `SearXNG returned HTTP ${response.status}.`,
+      };
+    }
+
+    const data = (await response.json()) as SearxngSearchResponse;
+    const rawResults = Array.isArray(data.results) ? data.results.slice(0, 4) : [];
+
+    const validResults = rawResults.filter(
+      (item): item is Required<Pick<SearxngRawResult, 'title' | 'url'>> & SearxngRawResult =>
+        typeof item.title === 'string' &&
+        typeof item.url === 'string' &&
+        isSafeExternalUrl(item.url),
+    );
+
+    const sources: ResearchSource[] = await Promise.all(
+      validResults.slice(0, 3).map(async (item, idx) => {
+        const extractedText = idx < 2 ? await fetchAndExtractWebpage(item.url) : null;
+        return {
+          title: item.title.trim().slice(0, 140),
+          url: item.url,
+          snippet: (item.content ?? '').replace(/\s+/g, ' ').trim().slice(0, 320),
+          extractedText,
+        };
+      }),
+    );
+
+    return {
+      triggered: true,
+      queryUsed,
+      sources,
+      error: null,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'SearXNG search failed';
+    logger.warn('SearXNG research failed; continuing with local model only', {
+      error: message,
+    });
+    return {
+      triggered: true,
+      queryUsed,
+      sources: [],
+      error: message,
+    };
+  }
 }
 
 export async function checkSearxngHealth(): Promise<SearxngHealthResult> {
@@ -43,7 +230,6 @@ export async function checkSearxngHealth(): Promise<SearxngHealthResult> {
       };
     }
 
-    // Check /healthz to distinguish between JSON API disabled (e.g. 403) vs broken instance
     const healthzRes = await fetch(`${baseUrl}/healthz`, {
       method: 'GET',
       signal: AbortSignal.timeout(env.SEARXNG_TIMEOUT_MS),

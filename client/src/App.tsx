@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { TutorPage } from './pages/TutorPage';
 
 export function App() {
   return (
@@ -23,6 +24,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tutor"
+              element={
+                <ProtectedRoute>
+                  <TutorPage />
                 </ProtectedRoute>
               }
             />

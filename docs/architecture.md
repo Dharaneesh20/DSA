@@ -51,4 +51,15 @@ Phase 1 adds student authentication, database persistence, and the personalized 
    - Protected by JWT (`requireAuth`), rate limiting on auth endpoints, and `zod` input validation.
 
 3. **Frontend Routes (`client/src/pages/`)**:
-   - `/` (`LandingPage`), `/login` (`LoginPage`), `/register` (`RegisterPage`), `/dashboard` (`DashboardPage`, protected), `/status` (`ConnectionDashboard`).
+   - `/` (`LandingPage`), `/login` (`LoginPage`), `/register` (`RegisterPage`), `/dashboard` (`DashboardPage`, protected), `/tutor` (`TutorPage`, protected), `/status` (`ConnectionDashboard`).
+
+## Phase 2 Architecture
+
+Phase 2 adds the local AI learning engine, selective SearXNG research, context management, and adaptive persona memory:
+
+1. **Local LM Studio Client (`server/src/services/lmStudioService.ts`)**:
+   - Model discovery (`GET /v1/models`), availability verification, non-streaming completions, and SSE streaming completions (`POST /v1/chat/completions`), strictly local with timeout & abort handling.
+2. **Selective SearXNG Research (`server/src/services/searxngService.ts`)**:
+   - Triggered only when external references or research are needed, with SSRF-safe public URL validation, HTML sanitization, and source URL attribution.
+3. **Context Manager & Adaptive Tutor (`contextManager.ts`, `adaptiveService.ts`, `tutorService.ts`)**:
+   - Enforces DSA-exclusive scope, compacts older messages into `TutorSession.summary`, tracks token consumption against `LM_STUDIO_CONTEXT_WINDOW`, selects teaching strategies (`concept-first`, `code-first`, `visual-first`, `problem-first`, `example-first`), and progressively updates `LearningProfile` + `storage/users/{userId}/persona.md`.

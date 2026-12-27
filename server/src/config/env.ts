@@ -28,6 +28,7 @@ const envSchema = z.object({
   LM_STUDIO_CONTEXT_WINDOW: z.coerce.number().int().min(512).max(1048576).default(8192),
   LM_STUDIO_MAX_TOKENS: z.coerce.number().int().min(64).max(131072).default(2048),
   LM_STUDIO_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
+  LM_STUDIO_CHAT_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(120000),
 
   SEARXNG_BASE_URL: z.string().url().default('http://127.0.0.1:8080'),
   SEARXNG_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
