@@ -311,13 +311,13 @@ export function DashboardPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3 text-xs text-slate-400">
-            <span>Study the structured Arrays module or ask your AI tutor.</span>
+            <span>Study the structured DSA modules or ask your AI tutor.</span>
             <div className="flex items-center gap-2">
               <Link
-                to="/learn/arrays"
+                to="/learn"
                 className="rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-3.5 py-1.5 font-semibold text-cyan-100 transition hover:bg-cyan-500/25"
               >
-                Arrays Module
+                Explore Curriculum
               </Link>
               <Link
                 to="/tutor"

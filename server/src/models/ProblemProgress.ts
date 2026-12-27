@@ -6,6 +6,10 @@ export interface IProblemProgress extends Document {
   lessonSlug: string;
   problemSlug: string;
   status: 'not_started' | 'completed';
+  attemptsCount: number;
+  failedAttemptsCount: number;
+  totalTimeMinutes: number;
+  lastAttemptAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -38,6 +42,25 @@ const problemProgressSchema = new Schema<IProblemProgress>(
       type: String,
       enum: ['not_started', 'completed'],
       default: 'not_started',
+    },
+    attemptsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    failedAttemptsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalTimeMinutes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastAttemptAt: {
+      type: Date,
+      default: null,
     },
     completedAt: {
       type: Date,

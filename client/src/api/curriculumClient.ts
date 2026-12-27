@@ -95,7 +95,20 @@ async function fetchAuthJson<T>(url: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
+export interface TopicCatalogItem {
+  slug: string;
+  title: string;
+  description: string;
+  totalLessons: number;
+  completedLessons: number;
+  completionPercent: number;
+  solvedProblems: number;
+}
+
 export const curriculumClient = {
+  getAllTopics(): Promise<{ ok: boolean; topics: TopicCatalogItem[] }> {
+    return fetchAuthJson('/api/curriculum');
+  },
   getTopic(topicSlug = 'arrays'): Promise<{ ok: boolean; topic: TopicOverview }> {
     return fetchAuthJson(`/api/curriculum/${topicSlug}`);
   },

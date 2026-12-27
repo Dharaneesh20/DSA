@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { analyticsRouter } from './routes/analyticsRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { curriculumRouter } from './routes/curriculumRoutes.js';
 import { dashboardRouter } from './routes/dashboardRoutes.js';
@@ -37,6 +38,7 @@ export function createApp() {
   });
 
   app.use('/api/health', healthRouter);
+  app.use('/api/analytics', analyticsRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/curriculum', curriculumRouter);
   app.use('/api/dashboard', dashboardRouter);

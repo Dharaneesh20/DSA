@@ -4,6 +4,7 @@ import { requireAuth, requireMongoConnected } from '../middleware/authMiddleware
 import { AppError } from '../middleware/errorHandler.js';
 import {
   generatePersonalizedLessonNotes,
+  getAllTopicsOverviewForUser,
   getLessonDetailForUser,
   getTopicOverviewForUser,
   markLessonCompleted,
@@ -21,6 +22,16 @@ const problemStatusSchema = z.object({
 });
 
 curriculumRouter.use(requireMongoConnected, requireAuth);
+
+curriculumRouter.get('/', async (req, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const topics = await getAllTopicsOverviewForUser(authUser.id);
+    res.json({ ok: true, topics });
+  } catch (err) {
+    next(err);
+  }
+});
 
 curriculumRouter.get('/:topicSlug', async (req, res, next) => {
   try {

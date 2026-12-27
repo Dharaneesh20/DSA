@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
-import { getLessonBySlug, getTopicBySlug } from '../data/curriculum/index.js';
+import { CURRICULUM_TOPICS, getLessonBySlug, getTopicBySlug } from '../data/curriculum/index.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { LearningProfile } from '../models/LearningProfile.js';
 import { LearningProgress } from '../models/LearningProgress.js';
@@ -47,6 +47,43 @@ async function readCachedLessonNote(
   } catch {
     return null;
   }
+}
+
+export async function getAllTopicsOverviewForUser(userId: string) {
+  const [historyList, problemList] = await Promise.all([
+    LessonHistory.find({ userId, status: 'completed' }).lean(),
+    ProblemProgress.find({ userId, status: 'completed' }).lean(),
+  ]);
+
+  const completedByTopic = new Map<string, Set<string>>();
+  for (const h of historyList) {
+    if (!completedByTopic.has(h.topicSlug)) {
+      completedByTopic.set(h.topicSlug, new Set());
+    }
+    completedByTopic.get(h.topicSlug)!.add(h.lessonTitle);
+  }
+
+  const solvedByTopic = new Map<string, number>();
+  for (const p of problemList) {
+    solvedByTopic.set(p.topicSlug, (solvedByTopic.get(p.topicSlug) ?? 0) + 1);
+  }
+
+  return CURRICULUM_TOPICS.map((topic) => {
+    const completedCount = completedByTopic.get(topic.slug)?.size ?? 0;
+    const totalLessons = topic.lessons.length;
+    const completionPercent =
+      totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+
+    return {
+      slug: topic.slug,
+      title: topic.title,
+      description: topic.description,
+      totalLessons,
+      completedLessons: completedCount,
+      completionPercent,
+      solvedProblems: solvedByTopic.get(topic.slug) ?? 0,
+    };
+  });
 }
 
 export async function getTopicOverviewForUser(userId: string, topicSlug: string) {
@@ -299,13 +336,21 @@ export async function markLessonCompleted(params: {
   const topicPercent = Math.min(100, Math.round((completedInTopic / topic.lessons.length) * 100));
   const topicCompleted = completedInTopic >= topic.lessons.length;
 
+  const totalCurriculumLessons = CURRICULUM_TOPICS.reduce(
+    (sum, t) => sum + t.lessons.length,
+    0,
+  );
+  const overallPercent =
+    totalCurriculumLessons > 0
+      ? Math.min(100, Math.round((totalCompleted / totalCurriculumLessons) * 100))
+      : 0;
+
   const progress = await LearningProgress.findOne({ userId });
   if (progress) {
     progress.currentTopicSlug = topic.slug;
     progress.currentTopicTitle = topic.title;
     progress.totalLessonsCompleted = totalCompleted;
-    progress.overallCompletionPercent = topicPercent;
-    progress.completedTopicsCount = topicCompleted ? 1 : 0;
+    progress.overallCompletionPercent = overallPercent;
 
     const existingIdx = progress.topicProgress.findIndex((t) => t.topicSlug === topic.slug);
     const entry = {
@@ -320,6 +365,9 @@ export async function markLessonCompleted(params: {
     } else {
       progress.topicProgress.push(entry);
     }
+    progress.completedTopicsCount = progress.topicProgress.filter(
+      (t) => t.status === 'completed',
+    ).length;
     await progress.save();
   }
 

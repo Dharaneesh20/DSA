@@ -4,8 +4,10 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ArraysCurriculumPage } from './pages/ArraysCurriculumPage';
 import { ConnectionDashboard } from './pages/ConnectionDashboard';
+import { CurriculumCatalogPage } from './pages/CurriculumCatalogPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
+import { LearningProfilePage } from './pages/LearningProfilePage';
 import { LessonPage } from './pages/LessonPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
@@ -39,7 +41,15 @@ export function App() {
               }
             />
             <Route
-              path="/learn/arrays"
+              path="/learn"
+              element={
+                <ProtectedRoute>
+                  <CurriculumCatalogPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/learn/:topicSlug"
               element={
                 <ProtectedRoute>
                   <ArraysCurriculumPage />
@@ -47,7 +57,7 @@ export function App() {
               }
             />
             <Route
-              path="/learn/arrays/:lessonSlug"
+              path="/learn/:topicSlug/:lessonSlug"
               element={
                 <ProtectedRoute>
                   <LessonPage />
@@ -59,6 +69,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <PlaygroundPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <LearningProfilePage />
                 </ProtectedRoute>
               }
             />

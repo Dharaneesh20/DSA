@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { analyticsClient } from '../api/analyticsClient';
 import {
   curriculumClient,
   type LessonDetailResponse,
@@ -15,7 +16,7 @@ const DIFFICULTY_BADGES: Record<string, string> = {
 };
 
 export function LessonPage() {
-  const { lessonSlug = 'what-is-an-array' } = useParams();
+  const { topicSlug = 'arrays', lessonSlug = 'what-is-an-array' } = useParams();
 
   const [detail, setDetail] = useState<LessonDetailResponse | null>(null);
   const [selectedLang, setSelectedLang] = useState<ProgrammingLanguage>('Python');
@@ -27,13 +28,18 @@ export function LessonPage() {
   const [notesError, setNotesError] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [attemptProblemSlug, setAttemptProblemSlug] = useState<string | null>(null);
+  const [attemptPassed, setAttemptPassed] = useState(true);
+  const [attemptMinutes, setAttemptMinutes] = useState(5);
+  const [attemptMistakeTag, setAttemptMistakeTag] = useState('Off-by-one error');
+  const [savingAttempt, setSavingAttempt] = useState(false);
 
   const loadLesson = useCallback(async () => {
     setLoading(true);
     setError(null);
     setNotesError(null);
     try {
-      const res = await curriculumClient.getLesson('arrays', lessonSlug);
+      const res = await curriculumClient.getLesson(topicSlug, lessonSlug);
       setDetail(res);
       setSelectedLang(res.defaultLanguage);
       setNotes(res.personalizedNotes);
@@ -42,7 +48,7 @@ export function LessonPage() {
     } finally {
       setLoading(false);
     }
-  }, [lessonSlug]);
+  }, [topicSlug, lessonSlug]);
 
   useEffect(() => {
     void loadLesson();
@@ -52,7 +58,7 @@ export function LessonPage() {
     setGeneratingNotes(true);
     setNotesError(null);
     try {
-      const res = await curriculumClient.generateNotes('arrays', lessonSlug, regenerate);
+      const res = await curriculumClient.generateNotes(topicSlug, lessonSlug, regenerate);
       setNotes({
         markdown: res.markdown,
         knowledgeLevel: res.knowledgeLevel,
@@ -73,7 +79,7 @@ export function LessonPage() {
     if (!detail) return;
     setCompleting(true);
     try {
-      await curriculumClient.markCompleted('arrays', lessonSlug);
+      await curriculumClient.markCompleted(topicSlug, lessonSlug);
       setDetail((prev) =>
         prev
           ? {
@@ -94,7 +100,7 @@ export function LessonPage() {
   async function handleToggleProblem(problemSlug: string, nextCompleted: boolean) {
     if (!detail) return;
     try {
-      await curriculumClient.toggleProblem('arrays', lessonSlug, problemSlug, nextCompleted);
+      await curriculumClient.toggleProblem(topicSlug, lessonSlug, problemSlug, nextCompleted);
       setDetail((prev) =>
         prev
           ? {
@@ -112,6 +118,38 @@ export function LessonPage() {
       );
     } catch {
       // Keep UI consistent on failure
+    }
+  }
+
+  async function handleSaveAttempt(problemSlug: string) {
+    setSavingAttempt(true);
+    try {
+      await analyticsClient.recordAttempt({
+        topicSlug,
+        lessonSlug,
+        problemSlug,
+        passed: attemptPassed,
+        durationMinutes: attemptMinutes,
+        mistakeTag: attemptPassed ? undefined : attemptMistakeTag,
+      });
+      if (attemptPassed) {
+        setDetail((prev) =>
+          prev
+            ? {
+                ...prev,
+                lesson: {
+                  ...prev.lesson,
+                  practiceProblems: prev.lesson.practiceProblems.map((p) =>
+                    p.slug === problemSlug ? { ...p, status: 'completed' } : p,
+                  ),
+                },
+              }
+            : prev,
+        );
+      }
+      setAttemptProblemSlug(null);
+    } finally {
+      setSavingAttempt(false);
     }
   }
 
@@ -163,7 +201,7 @@ export function LessonPage() {
       <header className="glass-surface-elevated rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Link to="/learn/arrays" className="text-indigo-300 hover:text-indigo-200">
+            <Link to={`/learn/${topic.slug}`} className="text-indigo-300 hover:text-indigo-200">
               {topic.title}
             </Link>
             <span>/</span>
@@ -396,28 +434,94 @@ export function LessonPage() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleToggleProblem(prob.slug, !solved)}
-                  className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
-                    solved
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  {solved ? '✓ Solved' : 'Mark Solved'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAttemptProblemSlug(
+                        attemptProblemSlug === prob.slug ? null : prob.slug,
+                      )
+                    }
+                    className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25"
+                  >
+                    Log Attempt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleProblem(prob.slug, !solved)}
+                    className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
+                      solved
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                        : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {solved ? '✓ Solved' : 'Mark Solved'}
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
+
+        {attemptProblemSlug && (
+          <div className="mt-4 rounded-xl border border-indigo-400/30 bg-slate-950/70 p-4 text-xs">
+            <div className="font-semibold text-white">
+              Log Practice Attempt ({attemptProblemSlug})
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <select
+                value={attemptPassed ? 'passed' : 'failed'}
+                onChange={(e) => setAttemptPassed(e.target.value === 'passed')}
+                className="rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-slate-200"
+              >
+                <option value="passed">Passed</option>
+                <option value="failed">Failed Attempt</option>
+              </select>
+
+              <label className="flex items-center gap-1.5 text-slate-300">
+                <span>Minutes:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={attemptMinutes}
+                  onChange={(e) => setAttemptMinutes(Number(e.target.value))}
+                  className="w-16 rounded-lg border border-white/10 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                />
+              </label>
+
+              {!attemptPassed && (
+                <select
+                  value={attemptMistakeTag}
+                  onChange={(e) => setAttemptMistakeTag(e.target.value)}
+                  className="rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-slate-200"
+                >
+                  <option value="Off-by-one error">Off-by-one error</option>
+                  <option value="Wrong loop boundary">Wrong loop boundary</option>
+                  <option value="Edge case (empty/single)">Edge case (empty/single)</option>
+                  <option value="Time Limit Exceeded">Time Limit Exceeded</option>
+                  <option value="Incorrect pointer update">Incorrect pointer update</option>
+                </select>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleSaveAttempt(attemptProblemSlug)}
+                disabled={savingAttempt}
+                className="rounded-lg bg-indigo-500 px-3.5 py-1.5 font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+              >
+                {savingAttempt ? 'Saving...' : 'Save Attempt'}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Prev / Next Navigation */}
       <footer className="flex items-center justify-between gap-4 pt-2">
         {navigation.previous ? (
           <Link
-            to={`/learn/arrays/${navigation.previous.slug}`}
+            to={`/learn/${topic.slug}/${navigation.previous.slug}`}
             className="glass-surface rounded-xl px-4 py-3 text-xs text-slate-200 hover:border-white/25"
           >
             ← {navigation.previous.title}
@@ -427,17 +531,17 @@ export function LessonPage() {
         )}
         {navigation.next ? (
           <Link
-            to={`/learn/arrays/${navigation.next.slug}`}
+            to={`/learn/${topic.slug}/${navigation.next.slug}`}
             className="glass-surface rounded-xl px-4 py-3 text-xs text-indigo-200 hover:border-indigo-400/40"
           >
             {navigation.next.title} →
           </Link>
         ) : (
           <Link
-            to="/learn/arrays"
+            to={`/learn/${topic.slug}`}
             className="glass-surface rounded-xl px-4 py-3 text-xs text-emerald-200 hover:border-emerald-400/40"
           >
-            Back to Arrays Overview →
+            Back to {topic.title} →
           </Link>
         )}
       </footer>

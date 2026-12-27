@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { curriculumClient, type TopicOverview } from '../api/curriculumClient';
 
 export function ArraysCurriculumPage() {
+  const { topicSlug = 'arrays' } = useParams();
   const [topic, setTopic] = useState<TopicOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -11,14 +12,14 @@ export function ArraysCurriculumPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await curriculumClient.getTopic('arrays');
+      const res = await curriculumClient.getTopic(topicSlug);
       setTopic(res.topic);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load Arrays curriculum.');
+      setError(err instanceof Error ? err.message : 'Failed to load curriculum topic.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [topicSlug]);
 
   useEffect(() => {
     void loadTopic();
@@ -50,9 +51,12 @@ export function ArraysCurriculumPage() {
       <section className="glass-surface-elevated rounded-2xl p-6 sm:p-7">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              Module 01 · DSA Curriculum
-            </span>
+            <Link
+              to="/learn"
+              className="text-xs font-semibold uppercase tracking-wider text-cyan-300 hover:text-cyan-200"
+            >
+              ← All DSA Modules
+            </Link>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               {topic.title}
             </h1>
@@ -96,7 +100,7 @@ export function ArraysCurriculumPage() {
           return (
             <Link
               key={lesson.slug}
-              to={`/learn/arrays/${lesson.slug}`}
+              to={`/learn/${topic.slug}/${lesson.slug}`}
               className="glass-surface group flex flex-col justify-between rounded-2xl p-5 transition hover:border-indigo-400/40 hover:bg-white/[0.04]"
             >
               <div>

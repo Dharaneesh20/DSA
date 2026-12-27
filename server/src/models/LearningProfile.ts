@@ -8,14 +8,23 @@ export interface IStrategyEvidence {
   exampleFirst: number;
 }
 
+export interface IMistakeStat {
+  tag: string;
+  lessonSlug: string;
+  count: number;
+  lastOccurredAt: Date;
+}
+
 export interface ILearningProfile extends Document {
   userId: Types.ObjectId;
   personaFilePath: string;
   masteredConcepts: string[];
   revisionConcepts: string[];
   commonMistakes: string[];
+  mistakeStats: IMistakeStat[];
   unresolvedQuestions: string[];
   strategyEvidence: IStrategyEvidence;
+  totalMinutesSpent: number;
   learningSpeed: 'steady' | 'fast' | 'deliberate';
   streakDays: number;
   lastActiveDate: Date | null;
@@ -31,6 +40,16 @@ const strategyEvidenceSchema = new Schema<IStrategyEvidence>(
     visualFirst: { type: Number, default: 0, min: 0 },
     problemFirst: { type: Number, default: 0, min: 0 },
     exampleFirst: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false },
+);
+
+const mistakeStatSchema = new Schema<IMistakeStat>(
+  {
+    tag: { type: String, required: true, trim: true },
+    lessonSlug: { type: String, required: true, trim: true },
+    count: { type: Number, default: 1, min: 1 },
+    lastOccurredAt: { type: Date, default: Date.now },
   },
   { _id: false },
 );
@@ -60,6 +79,10 @@ const learningProfileSchema = new Schema<ILearningProfile>(
       type: [String],
       default: [],
     },
+    mistakeStats: {
+      type: [mistakeStatSchema],
+      default: [],
+    },
     unresolvedQuestions: {
       type: [String],
       default: [],
@@ -67,6 +90,11 @@ const learningProfileSchema = new Schema<ILearningProfile>(
     strategyEvidence: {
       type: strategyEvidenceSchema,
       default: () => ({}),
+    },
+    totalMinutesSpent: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     learningSpeed: {
       type: String,

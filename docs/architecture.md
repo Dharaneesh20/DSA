@@ -85,3 +85,18 @@ Phase 4 adds the interactive Monaco Editor playground and deterministic visual d
 2. **Playground UI (`client/src/pages/PlaygroundPage.tsx`)**:
    - `CodePlaygroundEditor` (Monaco Editor) with 5-language syntax highlighting, reset/copy, and live line highlighting.
    - `DryRunVisualizer` with Previous/Next/Play/Pause/Reset/Speed controls, array state & pointer badges, variable inspector, output console, and `MermaidDiagram` flowcharts.
+
+## Phase 5 Architecture
+
+Phase 5 adds performance tracking, learning analytics, and evidence-based adaptive recommendations:
+
+1. **Performance & Mistake Tracking (`PerformanceEvent`, `ProblemProgress`, `LearningProfile`)**:
+   - Tracks lessons completed, time spent learning, problems attempted/solved, failed attempts, repeated mistakes (`count >= 2`), topic-wise accuracy, and chronological improvement over time.
+2. **Adaptive Recommendation Engine (`server/src/services/analyticsService.ts`)**:
+   - Recommends targeted revision lessons on repeated failures/mistakes, harder problems on fast/high-accuracy performance, and `code-first` methodology when theory outpaces implementation—never drawing permanent conclusions from isolated mistakes.
+3. **Student-Facing Learning Profile (`client/src/pages/LearningProfilePage.tsx`)**:
+   - Surfaces strengths, improvement areas, topic-wise accuracy, improvement trend, and one-click adaptive recommendations at `/profile`.
+
+## Phase 6 Architecture
+
+Phase 6 documents the LeetCode integration investigation ([leetcode-integration.md](file:///home/ninja/Projects/dsa/docs/leetcode-integration.md)) and expands the modular curriculum registry (`CURRICULUM_TOPICS`) to 16 DSA topics (Arrays, Strings, Linked Lists, Stacks, Queues, Hash Tables, Recursion, Backtracking, Trees, Binary Search Trees, Heaps, Graphs, Dynamic Programming, Greedy Algorithms, Sorting Algorithms, and Advanced Problem-Solving Patterns), all reusing the unified lesson engine, personalization system, visualizer, and analytics tracker via dynamic `/learn/:topicSlug/:lessonSlug` routes.
