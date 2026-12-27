@@ -50,6 +50,16 @@ export function Navbar() {
                   Curriculum
                 </Link>
                 <Link
+                  to="/practice"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isActive('/practice')
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  Practice
+                </Link>
+                <Link
                   to="/playground"
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     isActive('/playground')

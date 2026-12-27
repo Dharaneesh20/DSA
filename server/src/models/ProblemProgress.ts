@@ -9,6 +9,7 @@ export interface IProblemProgress extends Document {
   attemptsCount: number;
   failedAttemptsCount: number;
   totalTimeMinutes: number;
+  notes: string;
   lastAttemptAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -57,6 +58,11 @@ const problemProgressSchema = new Schema<IProblemProgress>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    notes: {
+      type: String,
+      default: '',
+      maxlength: 4000,
     },
     lastAttemptAt: {
       type: Date,

@@ -9,7 +9,11 @@ export type AlgorithmKey =
   | 'two_pointers'
   | 'sliding_window'
   | 'prefix_sums'
-  | 'kadane';
+  | 'kadane'
+  | 'string_palindrome'
+  | 'string_reverse'
+  | 'string_sliding_window'
+  | 'string_kmp_prefix';
 
 export interface ExecutionStep {
   stepIndex: number;
@@ -17,10 +21,10 @@ export interface ExecutionStep {
   line: number;
   loopCondition: string;
   currentIndex: number | null;
-  currentElement: number | null;
+  currentElement: number | string | null;
   pointers: Record<string, number>;
   variables: Record<string, string | number | boolean | null>;
-  arrayState: number[];
+  arrayState: Array<number | string>;
   changedIndices: number[];
   output: string[];
   explanation: string;
@@ -30,7 +34,7 @@ export interface ExecutionTrace {
   algorithm: AlgorithmKey;
   title: string;
   inputSummary: string;
-  initialArray: number[];
+  initialArray: Array<number | string>;
   referenceCode: string;
   mermaidFlowchart: string;
   steps: ExecutionStep[];
@@ -40,6 +44,7 @@ export interface ExecutionTrace {
 export interface DryRunInput {
   algorithm: AlgorithmKey;
   array?: number[];
+  text?: string;
   target?: number;
   index?: number;
   value?: number;
@@ -947,8 +952,373 @@ function buildDeletionTrace(rawArr: number[], indexRaw: number): ExecutionTrace 
   };
 }
 
+function buildStringPalindromeTrace(rawText: string): ExecutionTrace {
+  const chars = rawText.split('');
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def is_palindrome(s):',
+    '    left, right = 0, len(s) - 1',
+    '    while left < right:',
+    '        if s[left] != s[right]:',
+    '            return False',
+    '        left += 1; right -= 1',
+    '    return True',
+  ].join('\n');
+
+  let left = 0;
+  let right = chars.length - 1;
+  let isPal = true;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `left < right (${left} < ${right})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: chars.length > 0 ? { left, right } : {},
+    variables: { left, right, isPalindrome: true },
+    arrayState: [...chars],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize converging pointers on "${rawText}": left = ${left}, right = ${right}.`,
+  });
+
+  while (left < right) {
+    iter += 1;
+    const match = chars[left] === chars[right];
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: match ? 6 : 5,
+      loopCondition: `left < right (${left} < ${right} -> true)`,
+      currentIndex: left,
+      currentElement: chars[left],
+      pointers: { left, right },
+      variables: { left, right, 's[left]': chars[left], 's[right]': chars[right], match },
+      arrayState: [...chars],
+      changedIndices: [left, right],
+      output: [match ? `Matched '${chars[left]}' == '${chars[right]}'` : `Mismatch '${chars[left]}' != '${chars[right]}'`],
+      explanation: match
+        ? `s[${left}] ('${chars[left]}') == s[${right}] ('${chars[right]}'). Advance inward.`
+        : `s[${left}] ('${chars[left]}') != s[${right}] ('${chars[right]}'). Not a palindrome; return False.`,
+    });
+
+    if (!match) {
+      isPal = false;
+      break;
+    }
+    left += 1;
+    right -= 1;
+  }
+
+  if (isPal) {
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter + 1,
+      line: 7,
+      loopCondition: `left < right (${left} < ${right} -> false)`,
+      currentIndex: null,
+      currentElement: null,
+      pointers: {},
+      variables: { left, right, isPalindrome: true },
+      arrayState: [...chars],
+      changedIndices: [],
+      output: ['Result: True'],
+      explanation: `Pointers met without mismatch. "${rawText}" is a palindrome.`,
+    });
+  }
+
+  return {
+    algorithm: 'string_palindrome',
+    title: 'Palindrome Check (Two Pointers)',
+    inputSummary: `s = "${rawText}"`,
+    initialArray: [...chars],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["left = 0, right = len(s) - 1"] --> B{"left < right?"}
+  B -- Yes --> C{"s[left] == s[right]?"}
+  C -- No --> D["Return False"]
+  C -- Yes --> E["left++, right--"]
+  E --> B
+  B -- No --> F["Return True"]`,
+    steps,
+    finalResult: isPal ? 'True' : 'False',
+  };
+}
+
+function buildStringReverseTrace(rawText: string): ExecutionTrace {
+  const chars = rawText.split('');
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def reverse_string(chars):',
+    '    left, right = 0, len(chars) - 1',
+    '    while left < right:',
+    '        chars[left], chars[right] = chars[right], chars[left]',
+    '        left += 1; right -= 1',
+    '    return "".join(chars)',
+  ].join('\n');
+
+  let left = 0;
+  let right = chars.length - 1;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 2,
+    loopCondition: `left < right (${left} < ${right})`,
+    currentIndex: null,
+    currentElement: null,
+    pointers: chars.length > 0 ? { left, right } : {},
+    variables: { left, right },
+    arrayState: [...chars],
+    changedIndices: [],
+    output: [],
+    explanation: `Initialize left = ${left}, right = ${right} on character array.`,
+  });
+
+  while (left < right) {
+    iter += 1;
+    const tmp = chars[left];
+    chars[left] = chars[right];
+    chars[right] = tmp;
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: iter,
+      line: 4,
+      loopCondition: `left < right (${left} < ${right} -> true)`,
+      currentIndex: left,
+      currentElement: chars[left],
+      pointers: { left, right },
+      variables: { left, right, swapped: `${tmp} <-> ${chars[left]}` },
+      arrayState: [...chars],
+      changedIndices: [left, right],
+      output: [`Current: "${chars.join('')}"`],
+      explanation: `Swap chars[${left}] and chars[${right}].`,
+    });
+
+    left += 1;
+    right -= 1;
+  }
+
+  return {
+    algorithm: 'string_reverse',
+    title: 'In-Place String Reversal',
+    inputSummary: `s = "${rawText}"`,
+    initialArray: rawText.split(''),
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["left = 0, right = n - 1"] --> B{"left < right?"}
+  B -- Yes --> C["Swap chars[left] and chars[right]"]
+  C --> D["left++, right--"]
+  D --> B
+  B -- No --> E["Return reversed string"]`,
+    steps,
+    finalResult: `"${chars.join('')}"`,
+  };
+}
+
+function buildStringSlidingWindowTrace(rawText: string): ExecutionTrace {
+  const chars = rawText.split('');
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def length_of_longest_substring(s):',
+    '    last_seen = {}',
+    '    left = best = 0',
+    '    for right, ch in enumerate(s):',
+    '        if ch in last_seen and last_seen[ch] >= left:',
+    '            left = last_seen[ch] + 1',
+    '        last_seen[ch] = right',
+    '        best = max(best, right - left + 1)',
+    '    return best',
+  ].join('\n');
+
+  const lastSeen: Record<string, number> = {};
+  let left = 0;
+  let best = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 3,
+    loopCondition: 'Initialize left = 0, best = 0',
+    currentIndex: null,
+    currentElement: null,
+    pointers: chars.length > 0 ? { left: 0, right: 0 } : {},
+    variables: { left, best, window: '' },
+    arrayState: [...chars],
+    changedIndices: [],
+    output: [],
+    explanation: `Find longest substring without repeating characters in "${rawText}".`,
+  });
+
+  for (let right = 0; right < chars.length; right += 1) {
+    const ch = chars[right];
+    if (ch in lastSeen && lastSeen[ch] >= left) {
+      left = lastSeen[ch] + 1;
+    }
+    lastSeen[ch] = right;
+    best = Math.max(best, right - left + 1);
+
+    steps.push({
+      stepIndex: steps.length,
+      iteration: right + 1,
+      line: 8,
+      loopCondition: `right < ${chars.length} (${right} < ${chars.length} -> true)`,
+      currentIndex: right,
+      currentElement: ch,
+      pointers: { left, right },
+      variables: {
+        left,
+        right,
+        char: ch,
+        window: chars.slice(left, right + 1).join(''),
+        best,
+      },
+      arrayState: [...chars],
+      changedIndices: [right],
+      output: [`Window "${chars.slice(left, right + 1).join('')}", best = ${best}`],
+      explanation: `Process '${ch}' at ${right}: window is [${left}..${right}] ("${chars.slice(left, right + 1).join('')}"), best = ${best}.`,
+    });
+  }
+
+  return {
+    algorithm: 'string_sliding_window',
+    title: 'Longest Substring Without Repeating Characters',
+    inputSummary: `s = "${rawText}"`,
+    initialArray: [...chars],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["left = 0, best = 0, last_seen = {}"] --> B{"right < len(s)?"}
+  B -- Yes --> C{"s[right] in window?"}
+  C -- Yes --> D["left = last_seen[s[right]] + 1"]
+  C -- No --> E["Update last_seen & best"]
+  D --> E
+  E --> B
+  B -- No --> F["Return best"]`,
+    steps,
+    finalResult: String(best),
+  };
+}
+
+function buildKmpPrefixTrace(pattern: string): ExecutionTrace {
+  const chars = pattern.split('');
+  const lps = new Array<number>(chars.length).fill(0);
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'def build_lps(pattern):',
+    '    lps = [0] * len(pattern)',
+    '    length, i = 0, 1',
+    '    while i < len(pattern):',
+    '        if pattern[i] == pattern[length]:',
+    '            length += 1; lps[i] = length; i += 1',
+    '        elif length != 0: length = lps[length - 1]',
+    '        else: lps[i] = 0; i += 1',
+    '    return lps',
+  ].join('\n');
+
+  let length = 0;
+  let i = 1;
+  let iter = 0;
+
+  steps.push({
+    stepIndex: 0,
+    iteration: 0,
+    line: 3,
+    loopCondition: 'Initialize lps[0] = 0, length = 0, i = 1',
+    currentIndex: 0,
+    currentElement: chars[0] ?? null,
+    pointers: chars.length > 1 ? { length: 0, i: 1 } : {},
+    variables: { length, i, lps: `[${lps.join(', ')}]` },
+    arrayState: [...chars],
+    changedIndices: [],
+    output: [`LPS = [${lps.join(', ')}]`],
+    explanation: `Build KMP Longest Prefix Suffix (LPS) table for pattern "${pattern}".`,
+  });
+
+  while (i < chars.length) {
+    iter += 1;
+    if (chars[i] === chars[length]) {
+      length += 1;
+      lps[i] = length;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 6,
+        loopCondition: `i < ${chars.length} (${i} < ${chars.length} -> true)`,
+        currentIndex: i,
+        currentElement: chars[i],
+        pointers: { length: length - 1, i },
+        variables: { length, i, lps: `[${lps.join(', ')}]` },
+        arrayState: [...chars],
+        changedIndices: [i],
+        output: [`lps[${i}] = ${length}`],
+        explanation: `pattern[${i}] ('${chars[i]}') == pattern[${length - 1}]: set lps[${i}] = ${length}, advance i to ${i + 1}.`,
+      });
+      i += 1;
+    } else if (length !== 0) {
+      length = lps[length - 1];
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 7,
+        loopCondition: `Mismatch with length > 0`,
+        currentIndex: i,
+        currentElement: chars[i],
+        pointers: { length, i },
+        variables: { length, i, lps: `[${lps.join(', ')}]` },
+        arrayState: [...chars],
+        changedIndices: [],
+        output: [`Fallback length = ${length}`],
+        explanation: `Mismatch at i = ${i}: fall back length to lps[prev] = ${length}.`,
+      });
+    } else {
+      lps[i] = 0;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: iter,
+        line: 8,
+        loopCondition: `Mismatch with length == 0`,
+        currentIndex: i,
+        currentElement: chars[i],
+        pointers: { length: 0, i },
+        variables: { length: 0, i, lps: `[${lps.join(', ')}]` },
+        arrayState: [...chars],
+        changedIndices: [i],
+        output: [`lps[${i}] = 0`],
+        explanation: `Mismatch at i = ${i} with length = 0: set lps[${i}] = 0, advance i to ${i + 1}.`,
+      });
+      i += 1;
+    }
+  }
+
+  return {
+    algorithm: 'string_kmp_prefix',
+    title: 'KMP Prefix Table (LPS)',
+    inputSummary: `pattern = "${pattern}"`,
+    initialArray: [...chars],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["length = 0, i = 1"] --> B{"i < len(pattern)?"}
+  B -- Yes --> C{"pattern[i] == pattern[length]?"}
+  C -- Yes --> D["length++, lps[i] = length, i++"]
+  C -- No --> E{"length != 0?"}
+  E -- Yes --> F["length = lps[length - 1]"]
+  E -- No --> G["lps[i] = 0, i++"]`,
+    steps,
+    finalResult: `[${lps.join(', ')}]`,
+  };
+}
+
 export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
   const arr = (input.array && input.array.length > 0 ? input.array : [10, 20, 30, 40]).slice(
+    0,
+    16,
+  );
+  const text = (input.text && input.text.trim().length > 0 ? input.text.trim() : 'abca').slice(
     0,
     16,
   );
@@ -976,6 +1346,14 @@ export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
       return buildPrefixSumsTrace(arr);
     case 'kadane':
       return buildKadaneTrace(arr);
+    case 'string_palindrome':
+      return buildStringPalindromeTrace(input.text ?? 'racecar');
+    case 'string_reverse':
+      return buildStringReverseTrace(input.text ?? 'hello');
+    case 'string_sliding_window':
+      return buildStringSlidingWindowTrace(text === 'abca' ? 'abcabcbb' : text);
+    case 'string_kmp_prefix':
+      return buildKmpPrefixTrace(input.text ?? 'ababaca');
   }
 }
 

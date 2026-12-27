@@ -1,6 +1,6 @@
-import type { CurriculumLesson, CurriculumTopic } from './types.js';
+import type { RawCurriculumLesson, RawCurriculumTopic } from './types.js';
 
-const ARRAYS_LESSONS_PART_1: CurriculumLesson[] = [
+const ARRAYS_LESSONS_PART_1: RawCurriculumLesson[] = [
   {
     order: 1,
     slug: 'what-is-an-array',
@@ -713,7 +713,7 @@ int binarySearch(const std::vector<int>& arr, int target) {
   },
 ];
 
-export const ARRAYS_CURRICULUM_PART_1: CurriculumTopic = {
+export const ARRAYS_CURRICULUM_PART_1: RawCurriculumTopic = {
   slug: 'arrays',
   title: 'Arrays & Contiguous Memory',
   description:

@@ -1,6 +1,6 @@
-import type { CurriculumLesson } from './types.js';
+import type { RawCurriculumLesson } from './types.js';
 
-export const ARRAYS_LESSONS_PART_2: CurriculumLesson[] = [
+export const ARRAYS_LESSONS_PART_2: RawCurriculumLesson[] = [
   {
     order: 9,
     slug: 'array-updating',

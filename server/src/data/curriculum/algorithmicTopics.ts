@@ -1,6 +1,6 @@
-import type { CurriculumTopic } from './types.js';
+import type { RawCurriculumTopic } from './types.js';
 
-export const ALGORITHMIC_TOPICS: CurriculumTopic[] = [
+export const ALGORITHMIC_TOPICS: RawCurriculumTopic[] = [
   {
     slug: 'dynamic-programming',
     title: 'Dynamic Programming',

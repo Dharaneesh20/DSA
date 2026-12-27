@@ -1,7 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
-import { CURRICULUM_TOPICS, getLessonBySlug, getTopicBySlug } from '../data/curriculum/index.js';
+import {
+  CURRICULUM_CATEGORIES,
+  FULL_TOPIC_CATALOG,
+} from '../data/curriculum/categories.js';
+import {
+  CURRICULUM_TOPICS,
+  getLessonBySlug,
+  getTopicBySlug,
+} from '../data/curriculum/index.js';
+import { UNIVERSAL_SECTIONS } from '../data/curriculum/types.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { LearningProfile } from '../models/LearningProfile.js';
 import { LearningProgress } from '../models/LearningProgress.js';
@@ -9,8 +18,19 @@ import { LessonHistory } from '../models/LessonHistory.js';
 import { LessonNote } from '../models/LessonNote.js';
 import { ProblemProgress } from '../models/ProblemProgress.js';
 import { UserPreferences } from '../models/UserPreferences.js';
+import { generateExecutionTrace } from './dryRunEngine.js';
 import { createChatCompletion } from './lmStudioService.js';
 import { readPersonaMarkdown, syncPersonaFromProfile } from './personaService.js';
+
+export type AiLessonMode =
+  | 'default'
+  | 'explain-differently'
+  | 'another-example'
+  | 'dry-run'
+  | 'explain-complexity'
+  | 'simplify'
+  | 'advanced'
+  | 'practice-questions';
 
 function getLessonNoteAbsolutePath(userId: string, topicSlug: string, lessonSlug: string): string {
   if (!/^[a-fA-F0-9]{24}$/.test(userId)) {
@@ -26,11 +46,7 @@ function getLessonNoteAbsolutePath(userId: string, topicSlug: string, lessonSlug
   return target;
 }
 
-async function readCachedLessonNote(
-  userId: string,
-  topicSlug: string,
-  lessonSlug: string,
-) {
+async function readCachedLessonNote(userId: string, topicSlug: string, lessonSlug: string) {
   const noteMeta = await LessonNote.findOne({ userId, topicSlug, lessonSlug }).lean();
   if (!noteMeta) return null;
 
@@ -49,7 +65,7 @@ async function readCachedLessonNote(
   }
 }
 
-export async function getAllTopicsOverviewForUser(userId: string) {
+export async function getCurriculumCatalogForUser(userId: string) {
   const [historyList, problemList] = await Promise.all([
     LessonHistory.find({ userId, status: 'completed' }).lean(),
     ProblemProgress.find({ userId, status: 'completed' }).lean(),
@@ -68,28 +84,47 @@ export async function getAllTopicsOverviewForUser(userId: string) {
     solvedByTopic.set(p.topicSlug, (solvedByTopic.get(p.topicSlug) ?? 0) + 1);
   }
 
-  return CURRICULUM_TOPICS.map((topic) => {
-    const completedCount = completedByTopic.get(topic.slug)?.size ?? 0;
-    const totalLessons = topic.lessons.length;
+  const completedTopicSlugs = new Set<string>();
+  for (const topic of CURRICULUM_TOPICS) {
+    const done = completedByTopic.get(topic.slug)?.size ?? 0;
+    if (topic.lessons.length > 0 && done >= topic.lessons.length) {
+      completedTopicSlugs.add(topic.slug);
+    }
+  }
+
+  const topics = FULL_TOPIC_CATALOG.map((meta) => {
+    const impl = getTopicBySlug(meta.slug);
+    const totalLessons = impl ? impl.lessons.length : 0;
+    const completedLessons = impl ? (completedByTopic.get(meta.slug)?.size ?? 0) : 0;
     const completionPercent =
-      totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+      totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    const prerequisitesMet = meta.prerequisites.every((p) => completedTopicSlugs.has(p));
 
     return {
-      slug: topic.slug,
-      title: topic.title,
-      description: topic.description,
+      ...meta,
       totalLessons,
-      completedLessons: completedCount,
+      completedLessons,
       completionPercent,
-      solvedProblems: solvedByTopic.get(topic.slug) ?? 0,
+      solvedProblems: solvedByTopic.get(meta.slug) ?? 0,
+      unlocked: meta.implemented && (meta.prerequisites.length === 0 || prerequisitesMet),
     };
   });
+
+  return {
+    categories: CURRICULUM_CATEGORIES,
+    topics,
+  };
+}
+
+export async function getAllTopicsOverviewForUser(userId: string) {
+  const catalog = await getCurriculumCatalogForUser(userId);
+  return catalog.topics.filter((t) => t.implemented);
 }
 
 export async function getTopicOverviewForUser(userId: string, topicSlug: string) {
   const topic = getTopicBySlug(topicSlug);
   if (!topic) {
-    throw new AppError(`Curriculum topic "${topicSlug}" not found.`, 404, 'TOPIC_NOT_FOUND');
+    throw new AppError(`Curriculum topic "${topicSlug}" not found or not yet unlocked.`, 404, 'TOPIC_NOT_FOUND');
   }
 
   const [historyList, problemList] = await Promise.all([
@@ -97,21 +132,22 @@ export async function getTopicOverviewForUser(userId: string, topicSlug: string)
     ProblemProgress.find({ userId, topicSlug, status: 'completed' }).lean(),
   ]);
 
-  const statusByLesson = new Map<string, 'started' | 'in_progress' | 'completed'>();
-  for (const h of historyList) {
-    const key = h.lessonTitle;
-    statusByLesson.set(key, h.status);
-  }
+  const historyByLesson = new Map(historyList.map((h) => [h.lessonTitle, h]));
 
   const lessons = topic.lessons.map((lesson) => {
-    const status = statusByLesson.get(lesson.title) ?? 'not_started';
+    const hist = historyByLesson.get(lesson.title);
+    const completedSections = hist?.completedSections ?? [];
     return {
       order: lesson.order,
       slug: lesson.slug,
       title: lesson.title,
       introduction: lesson.introduction,
       problemCount: lesson.practiceProblems.length,
-      status,
+      status: hist?.status ?? ('not_started' as const),
+      completedSectionsCount: completedSections.length,
+      totalSectionsCount: UNIVERSAL_SECTIONS.length,
+      lastSectionId: hist?.lastSectionId ?? null,
+      assessmentPassed: hist?.assessmentPassed ?? null,
     };
   });
 
@@ -123,6 +159,10 @@ export async function getTopicOverviewForUser(userId: string, topicSlug: string)
     slug: topic.slug,
     title: topic.title,
     description: topic.description,
+    learningObjectives: topic.learningObjectives ?? [],
+    prerequisites: topic.prerequisites ?? [],
+    estimatedHours: topic.estimatedHours ?? 8,
+    estimatedEffortNote: 'Estimated learning effort (varies by prior experience and pace).',
     totalLessons: lessons.length,
     completedLessons: completedCount,
     completionPercent,
@@ -150,13 +190,15 @@ export async function getLessonDetailForUser(
     readCachedLessonNote(userId, topicSlug, lessonSlug),
   ]);
 
-  const solvedSet = new Set(
-    problemRows.filter((p) => p.status === 'completed').map((p) => p.problemSlug),
-  );
+  const problemMap = new Map(problemRows.map((p) => [p.problemSlug, p]));
 
   const idx = topic.lessons.findIndex((l) => l.slug === lessonSlug);
   const prevLesson = idx > 0 ? topic.lessons[idx - 1] : null;
   const nextLesson = idx < topic.lessons.length - 1 ? topic.lessons[idx + 1] : null;
+
+  const dryRunTrace = lesson.dryRunAlgorithm
+    ? generateExecutionTrace({ algorithm: lesson.dryRunAlgorithm })
+    : null;
 
   return {
     topic: {
@@ -164,16 +206,28 @@ export async function getLessonDetailForUser(
       title: topic.title,
       totalLessons: topic.lessons.length,
     },
+    universalSections: UNIVERSAL_SECTIONS,
+    knowledgeLevel: preferences?.knowledgeLevel ?? 'Beginner',
+    defaultLanguage: preferences?.preferredLanguage ?? 'Python',
     lesson: {
       ...lesson,
       status: history?.status ?? 'not_started',
       completedAt: history?.completedAt ?? null,
-      practiceProblems: lesson.practiceProblems.map((p) => ({
-        ...p,
-        status: solvedSet.has(p.slug) ? ('completed' as const) : ('not_started' as const),
-      })),
+      completedSections: history?.completedSections ?? [],
+      lastSectionId: history?.lastSectionId ?? null,
+      assessmentScore: history?.assessmentScore ?? null,
+      assessmentPassed: history?.assessmentPassed ?? null,
+      revisionStatus: history?.revisionStatus ?? 'none',
+      practiceProblems: lesson.practiceProblems.map((p) => {
+        const row = problemMap.get(p.slug);
+        return {
+          ...p,
+          status: row?.status ?? ('not_started' as const),
+          notes: row?.notes ?? '',
+        };
+      }),
     },
-    defaultLanguage: preferences?.preferredLanguage ?? 'Python',
+    dryRunTrace,
     personalizedNotes: cachedNotes,
     navigation: {
       previous: prevLesson ? { slug: prevLesson.slug, title: prevLesson.title } : null,
@@ -182,20 +236,163 @@ export async function getLessonDetailForUser(
   };
 }
 
+export async function updateSectionProgress(params: {
+  userId: string;
+  topicSlug: string;
+  lessonSlug: string;
+  sectionId: string;
+  completed: boolean;
+}) {
+  const { userId, topicSlug, lessonSlug, sectionId, completed } = params;
+  const found = getLessonBySlug(topicSlug, lessonSlug);
+  if (!found) {
+    throw new AppError(`Lesson "${lessonSlug}" not found.`, 404, 'LESSON_NOT_FOUND');
+  }
+  const validSection = UNIVERSAL_SECTIONS.some((s) => s.id === sectionId);
+  if (!validSection) {
+    throw new AppError(`Invalid section "${sectionId}".`, 400, 'INVALID_SECTION');
+  }
+
+  const preferences = await UserPreferences.findOne({ userId }).lean();
+  const lang = preferences?.preferredLanguage ?? 'Python';
+
+  const existing = await LessonHistory.findOne({
+    userId,
+    topicSlug,
+    lessonTitle: found.lesson.title,
+  });
+
+  const currentSections = new Set(existing?.completedSections ?? []);
+  if (completed) {
+    currentSections.add(sectionId);
+  } else {
+    currentSections.delete(sectionId);
+  }
+
+  const updated = await LessonHistory.findOneAndUpdate(
+    { userId, topicSlug, lessonTitle: found.lesson.title },
+    {
+      $set: {
+        topicTitle: found.topic.title,
+        completedSections: Array.from(currentSections),
+        lastSectionId: sectionId,
+        languageUsed: lang,
+        ...(existing?.status === 'completed' ? {} : { status: 'in_progress' }),
+      },
+      $setOnInsert: {
+        startedAt: new Date(),
+      },
+    },
+    { upsert: true, new: true },
+  );
+
+  return {
+    ok: true,
+    completedSections: updated.completedSections,
+    lastSectionId: updated.lastSectionId,
+    status: updated.status,
+  };
+}
+
+export async function submitLessonAssessment(params: {
+  userId: string;
+  topicSlug: string;
+  lessonSlug: string;
+  answers: Record<string, number>;
+}) {
+  const { userId, topicSlug, lessonSlug, answers } = params;
+  const found = getLessonBySlug(topicSlug, lessonSlug);
+  if (!found) {
+    throw new AppError(`Lesson "${lessonSlug}" not found.`, 404, 'LESSON_NOT_FOUND');
+  }
+
+  const questions = found.lesson.assessment;
+  let correctCount = 0;
+  const results = questions.map((q) => {
+    const selected = answers[q.id];
+    const isCorrect = selected === q.correctIndex;
+    if (isCorrect) correctCount += 1;
+    return {
+      questionId: q.id,
+      selectedIndex: selected ?? null,
+      correctIndex: q.correctIndex,
+      isCorrect,
+      explanation: q.explanation,
+    };
+  });
+
+  const scorePercent =
+    questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 100;
+  const passed = scorePercent >= 70;
+
+  const preferences = await UserPreferences.findOne({ userId }).lean();
+  await LessonHistory.findOneAndUpdate(
+    { userId, topicSlug, lessonTitle: found.lesson.title },
+    {
+      $set: {
+        topicTitle: found.topic.title,
+        assessmentScore: scorePercent,
+        assessmentPassed: passed,
+        revisionStatus: passed ? 'reviewed' : 'needed',
+        languageUsed: preferences?.preferredLanguage ?? 'Python',
+      },
+      $addToSet: { completedSections: 'knowledge-assessment' },
+      $setOnInsert: { startedAt: new Date(), status: 'in_progress' },
+    },
+    { upsert: true },
+  );
+
+  return {
+    ok: true,
+    scorePercent,
+    passed,
+    correctCount,
+    totalQuestions: questions.length,
+    results,
+  };
+}
+
+const MODE_INSTRUCTIONS: Record<AiLessonMode, string> = {
+  default:
+    'Generate structured Markdown study notes with intuition, key invariants, language-specific pitfalls, and a self-check question.',
+  'explain-differently':
+    'Explain this concept using a completely fresh perspective and new mental model.',
+  'another-example':
+    'Provide a brand-new worked numerical example with step-by-step state transitions.',
+  'dry-run':
+    'Walk through a concrete dry run line by line showing variable and array values at every step.',
+  'explain-complexity':
+    'Break down best, average, worst time complexity and auxiliary/total space complexity with loop and memory reasoning.',
+  simplify:
+    'Simplify the explanation into plain, beginner-friendly language with a real-world analogy.',
+  advanced:
+    'Provide an interview-grade deep dive covering edge cases, hardware cache effects, and optimal trade-offs.',
+  'practice-questions':
+    'Generate 2 targeted DSA check questions (with hidden/bottom answers) tailored to this lesson.',
+};
+
 export async function generatePersonalizedLessonNotes(params: {
   userId: string;
   username: string;
   topicSlug: string;
   lessonSlug: string;
   regenerate?: boolean;
+  mode?: AiLessonMode;
 }) {
-  const { userId, username, topicSlug, lessonSlug, regenerate = false } = params;
+  const {
+    userId,
+    username,
+    topicSlug,
+    lessonSlug,
+    regenerate = false,
+    mode = 'default',
+  } = params;
   const found = getLessonBySlug(topicSlug, lessonSlug);
   if (!found) {
     throw new AppError(`Lesson "${lessonSlug}" not found.`, 404, 'LESSON_NOT_FOUND');
   }
 
-  if (!regenerate) {
+  if (!regenerate && mode === 'default') {
     const cached = await readCachedLessonNote(userId, topicSlug, lessonSlug);
     if (cached) {
       return { cached: true, ...cached };
@@ -219,31 +416,27 @@ export async function generatePersonalizedLessonNotes(params: {
     messages: [
       {
         role: 'system',
-        content: `You are DSA Mentor generating personalized Markdown study notes for ${username}.
-Tailor the explanation to:
+        content: `You are DSA Mentor generating personalized Markdown study material for ${username}.
+Student Context:
 - Knowledge Level: ${preferences.knowledgeLevel}
 - Preferred Language: ${preferences.preferredLanguage}
 - Preferred Teaching Style: ${preferences.preferredExplanationStyle}
-- Previously Learned Concepts: ${mastered}
-- Student Persona Context: ${personaMd.slice(0, 900)}
+- Prerequisites for this lesson: ${lesson.prerequisites.join(', ') || 'None'}
+- Previously Mastered Concepts: ${mastered}
+- Persona Context: ${personaMd.slice(0, 900)}
 
-Output clean Markdown with:
-1. Intuition tailored to a ${preferences.knowledgeLevel} learner
-2. Key mental model & invariants
-3. ${preferences.preferredLanguage}-specific tips & pitfalls
-4. Quick self-check question (with answer hidden or at the bottom)
-Keep it concise, accurate, and strictly about Data Structures & Algorithms.`,
+Instruction Mode (${mode}): ${MODE_INSTRUCTIONS[mode]}
+Keep the response strictly about Data Structures & Algorithms and accurate in complexity.`,
       },
       {
         role: 'user',
-        content: `Generate personalized study notes for the lesson "${lesson.title}".
-Lesson summary: ${lesson.introduction}
-Core concept: ${lesson.conceptExplanation}
-Common mistakes to address: ${lesson.commonMistakes.join('; ')}
-${regenerate ? 'Note: The student requested a fresh alternative explanation.' : ''}`,
+        content: `Lesson: "${lesson.title}"
+Summary: ${lesson.introduction}
+Core Concept: ${lesson.conceptExplanation}
+Common Mistakes: ${lesson.commonMistakes.join('; ')}`,
       },
     ],
-    temperature: regenerate ? 0.65 : 0.4,
+    temperature: regenerate || mode !== 'default' ? 0.6 : 0.4,
   });
 
   const absPath = getLessonNoteAbsolutePath(userId, topicSlug, lessonSlug);
@@ -395,7 +588,7 @@ export async function markLessonCompleted(params: {
     historyEntry: `Completed "${lesson.title}" (${topic.title}).`,
     recommendations: [
       topicCompleted
-        ? `Arrays module completed! Ready for the next data structure.`
+        ? `${topic.title} completed! Ready for the next DSA topic.`
         : `Continue to the next lesson in ${topic.title}.`,
     ],
   });
@@ -414,9 +607,10 @@ export async function toggleProblemCompletion(params: {
   topicSlug: string;
   lessonSlug: string;
   problemSlug: string;
-  completed: boolean;
+  completed?: boolean;
+  notes?: string;
 }) {
-  const { userId, topicSlug, lessonSlug, problemSlug, completed } = params;
+  const { userId, topicSlug, lessonSlug, problemSlug, completed, notes } = params;
   const found = getLessonBySlug(topicSlug, lessonSlug);
   if (!found) {
     throw new AppError(`Lesson "${lessonSlug}" not found.`, 404, 'LESSON_NOT_FOUND');
@@ -427,17 +621,19 @@ export async function toggleProblemCompletion(params: {
     throw new AppError(`Problem "${problemSlug}" not found in lesson.`, 404, 'PROBLEM_NOT_FOUND');
   }
 
-  const status = completed ? 'completed' : 'not_started';
-  await ProblemProgress.findOneAndUpdate(
+  const setFields: Record<string, unknown> = { lessonSlug };
+  if (completed !== undefined) {
+    setFields.status = completed ? 'completed' : 'not_started';
+    setFields.completedAt = completed ? new Date() : null;
+  }
+  if (notes !== undefined) {
+    setFields.notes = notes;
+  }
+
+  const updated = await ProblemProgress.findOneAndUpdate(
     { userId, topicSlug, problemSlug },
-    {
-      $set: {
-        lessonSlug,
-        status,
-        completedAt: completed ? new Date() : null,
-      },
-    },
-    { upsert: true },
+    { $set: setFields },
+    { upsert: true, new: true },
   );
 
   const totalProblemsSolved = await ProblemProgress.countDocuments({
@@ -453,7 +649,35 @@ export async function toggleProblemCompletion(params: {
   return {
     ok: true,
     problemSlug,
-    status,
+    status: updated.status,
+    notes: updated.notes,
     totalProblemsSolved,
   };
+}
+
+export async function getAllPracticeProblemsForUser(userId: string) {
+  const rows = await ProblemProgress.find({ userId }).lean();
+  const byKey = new Map(rows.map((r) => [`${r.topicSlug}:${r.problemSlug}`, r]));
+
+  const items = [];
+  for (const topic of CURRICULUM_TOPICS) {
+    for (const lesson of topic.lessons) {
+      for (const prob of lesson.practiceProblems) {
+        const row = byKey.get(`${topic.slug}:${prob.slug}`);
+        items.push({
+          topicSlug: topic.slug,
+          topicTitle: topic.title,
+          lessonSlug: lesson.slug,
+          lessonTitle: lesson.title,
+          ...prob,
+          status: row?.status ?? ('not_started' as const),
+          attemptsCount: row?.attemptsCount ?? 0,
+          failedAttemptsCount: row?.failedAttemptsCount ?? 0,
+          notes: row?.notes ?? '',
+        });
+      }
+    }
+  }
+
+  return items;
 }

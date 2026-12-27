@@ -11,6 +11,7 @@ export interface PlaygroundTemplate {
   algorithm: AlgorithmKey;
   title: string;
   defaultArray: number[];
+  defaultText?: string;
   defaultTarget?: number;
   defaultWindowSize?: number;
   defaultIndex?: number;
@@ -59,6 +60,10 @@ export const PLAYGROUND_TEMPLATES: PlaygroundTemplate[] = [
   },
   { algorithm: 'prefix_sums', title: 'Prefix Sums', defaultArray: [3, 1, 4, 1, 5] },
   { algorithm: 'kadane', title: "Kadane's Max Subarray", defaultArray: [-2, 1, -3, 4, -1, 2, 1, -5, 4] },
+  { algorithm: 'string_palindrome', title: 'String Palindrome Check', defaultArray: [], defaultText: 'racecar' },
+  { algorithm: 'string_reverse', title: 'String Reversal', defaultArray: [], defaultText: 'hello' },
+  { algorithm: 'string_sliding_window', title: 'Longest Unique Substring', defaultArray: [], defaultText: 'abcabcbb' },
+  { algorithm: 'string_kmp_prefix', title: 'KMP Prefix Table (LPS)', defaultArray: [], defaultText: 'ababaca' },
 ];
 
 export function resolveAlgorithmFromPrompt(prompt: string): {
@@ -102,6 +107,7 @@ export async function runDryRun(params: {
   algorithm?: AlgorithmKey;
   prompt?: string;
   array?: number[];
+  text?: string;
   target?: number;
   index?: number;
   value?: number;
@@ -119,6 +125,7 @@ export async function runDryRun(params: {
   const trace = generateExecutionTrace({
     algorithm,
     array: params.array ?? fromPrompt?.extractedArray ?? template?.defaultArray,
+    text: params.text ?? template?.defaultText,
     target: params.target ?? fromPrompt?.extractedTarget ?? template?.defaultTarget,
     index: params.index ?? template?.defaultIndex,
     value: params.value ?? template?.defaultValue,

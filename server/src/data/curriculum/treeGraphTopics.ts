@@ -1,6 +1,6 @@
-import type { CurriculumTopic } from './types.js';
+import type { RawCurriculumTopic } from './types.js';
 
-export const TREE_GRAPH_TOPICS: CurriculumTopic[] = [
+export const TREE_GRAPH_TOPICS: RawCurriculumTopic[] = [
   {
     slug: 'recursion',
     title: 'Recursion',

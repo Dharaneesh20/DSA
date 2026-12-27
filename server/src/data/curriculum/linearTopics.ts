@@ -1,6 +1,6 @@
-import type { CurriculumTopic } from './types.js';
+import type { RawCurriculumTopic } from './types.js';
 
-export const LINEAR_TOPICS: CurriculumTopic[] = [
+export const LINEAR_TOPICS: RawCurriculumTopic[] = [
   {
     slug: 'strings',
     title: 'Strings',

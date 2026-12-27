@@ -11,6 +11,7 @@ import { LearningProfilePage } from './pages/LearningProfilePage';
 import { LessonPage } from './pages/LessonPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
+import { PracticePage } from './pages/PracticePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { TutorPage } from './pages/TutorPage';
 
@@ -61,6 +62,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <LessonPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/practice"
+              element={
+                <ProtectedRoute>
+                  <PracticePage />
                 </ProtectedRoute>
               }
             />

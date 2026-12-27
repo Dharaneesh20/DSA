@@ -11,12 +11,17 @@ export type AlgorithmKey =
   | 'two_pointers'
   | 'sliding_window'
   | 'prefix_sums'
-  | 'kadane';
+  | 'kadane'
+  | 'string_palindrome'
+  | 'string_reverse'
+  | 'string_sliding_window'
+  | 'string_kmp_prefix';
 
 export interface PlaygroundTemplate {
   algorithm: AlgorithmKey;
   title: string;
   defaultArray: number[];
+  defaultText?: string;
   defaultTarget?: number;
   defaultWindowSize?: number;
   defaultIndex?: number;
@@ -29,10 +34,10 @@ export interface ExecutionStep {
   line: number;
   loopCondition: string;
   currentIndex: number | null;
-  currentElement: number | null;
+  currentElement: number | string | null;
   pointers: Record<string, number>;
   variables: Record<string, string | number | boolean | null>;
-  arrayState: number[];
+  arrayState: Array<number | string>;
   changedIndices: number[];
   output: string[];
   explanation: string;
@@ -42,7 +47,7 @@ export interface ExecutionTrace {
   algorithm: AlgorithmKey;
   title: string;
   inputSummary: string;
-  initialArray: number[];
+  initialArray: Array<number | string>;
   referenceCode: string;
   mermaidFlowchart: string;
   steps: ExecutionStep[];

@@ -10,6 +10,11 @@ export interface ILessonHistory extends Document {
   lessonTitle: string;
   problemId: Types.ObjectId | null;
   status: 'started' | 'in_progress' | 'completed';
+  completedSections: string[];
+  lastSectionId: string | null;
+  assessmentScore: number | null;
+  assessmentPassed: boolean | null;
+  revisionStatus: 'none' | 'needed' | 'reviewed';
   languageUsed: ProgrammingLanguage;
   startedAt: Date;
   completedAt: Date | null;
@@ -61,6 +66,27 @@ const lessonHistorySchema = new Schema<ILessonHistory>(
       type: String,
       enum: ['started', 'in_progress', 'completed'],
       default: 'started',
+    },
+    completedSections: {
+      type: [String],
+      default: [],
+    },
+    lastSectionId: {
+      type: String,
+      default: null,
+    },
+    assessmentScore: {
+      type: Number,
+      default: null,
+    },
+    assessmentPassed: {
+      type: Boolean,
+      default: null,
+    },
+    revisionStatus: {
+      type: String,
+      enum: ['none', 'needed', 'reviewed'],
+      default: 'none',
     },
     languageUsed: {
       type: String,

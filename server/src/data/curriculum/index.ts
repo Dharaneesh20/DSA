@@ -1,22 +1,68 @@
-import { ALGORITHMIC_TOPICS } from './algorithmicTopics.js';
+import { ARRAYS_ENRICHMENTS } from './arraysEnrichments.js';
 import { ARRAYS_CURRICULUM_PART_1 } from './arraysLessonsPart1.js';
 import { ARRAYS_LESSONS_PART_2 } from './arraysLessonsPart2.js';
-import { LINEAR_TOPICS } from './linearTopics.js';
-import { TREE_GRAPH_TOPICS } from './treeGraphTopics.js';
+import { validateComplexityMetadata } from './complexityValidator.js';
+import { STRINGS_TOPIC } from './stringsLessons.js';
 import type { CurriculumLesson, CurriculumTopic } from './types.js';
 
+type RawLesson = Omit<
+  CurriculumLesson,
+  | 'learningObjectives'
+  | 'prerequisites'
+  | 'internalWorking'
+  | 'mermaidDiagram'
+  | 'dryRunAlgorithm'
+  | 'levelContent'
+  | 'optimizationTechniques'
+  | 'problemSolvingPatterns'
+  | 'assessment'
+  | 'topicSummary'
+  | 'revisionChecklist'
+>;
+
+function enrichLesson(raw: RawLesson): CurriculumLesson {
+  const enrichment = ARRAYS_ENRICHMENTS[raw.slug];
+  if (!enrichment) {
+    throw new Error(`Missing enrichment metadata for lesson "${raw.slug}"`);
+  }
+  return {
+    ...raw,
+    ...enrichment,
+  };
+}
+
+const RAW_ARRAYS_LESSONS = [
+  ...(ARRAYS_CURRICULUM_PART_1.lessons as unknown as RawLesson[]),
+  ...(ARRAYS_LESSONS_PART_2 as unknown as RawLesson[]),
+];
+
 export const ARRAYS_TOPIC: CurriculumTopic = {
-  ...ARRAYS_CURRICULUM_PART_1,
-  lessons: [...ARRAYS_CURRICULUM_PART_1.lessons, ...ARRAYS_LESSONS_PART_2],
+  slug: 'arrays',
+  title: 'Arrays & Contiguous Memory',
+  description:
+    'Master the foundational linear data structure from memory layout and basic operations to two pointers, sliding window, and prefix sums.',
+  learningObjectives: [
+    'Understand contiguous memory layout and O(1) index calculation.',
+    'Implement insertion, deletion, searching, reversal, and extrema tracking in 5 languages.',
+    'Apply Two Pointers, Sliding Window, Prefix Sums, and Kadane’s algorithm.',
+  ],
+  prerequisites: ['Basic programming syntax (variables, loops, functions)'],
+  estimatedHours: 10,
+  lessons: RAW_ARRAYS_LESSONS.map(enrichLesson),
 };
 
-// Unified modular registry across all 16 DSA topics
-export const CURRICULUM_TOPICS: CurriculumTopic[] = [
-  ARRAYS_TOPIC,
-  ...LINEAR_TOPICS,
-  ...TREE_GRAPH_TOPICS,
-  ...ALGORITHMIC_TOPICS,
-];
+// Validate complexity metadata on load so unsupported complexity labels are caught immediately
+for (const topic of [ARRAYS_TOPIC, STRINGS_TOPIC]) {
+  const complexityCheck = validateComplexityMetadata(topic);
+  if (!complexityCheck.valid) {
+    throw new Error(`Invalid complexity metadata: ${complexityCheck.errors.join('; ')}`);
+  }
+}
+
+// Active implemented topics (expanded topic-by-topic after user approval)
+export const CURRICULUM_TOPICS: CurriculumTopic[] = [ARRAYS_TOPIC, STRINGS_TOPIC];
+
+export { STRINGS_TOPIC };
 
 export function getTopicBySlug(topicSlug: string): CurriculumTopic | undefined {
   return CURRICULUM_TOPICS.find((t) => t.slug === topicSlug);
