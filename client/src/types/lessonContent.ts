@@ -5,7 +5,9 @@ export type VisualizationKind =
   | 'string'
   | 'singly-linked-list'
   | 'doubly-linked-list'
-  | 'circular-linked-list';
+  | 'circular-linked-list'
+  | 'stack'
+  | 'queue';
 
 export type ContentBlock =
   | { type: 'paragraph'; text: string }

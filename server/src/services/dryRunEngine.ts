@@ -24,6 +24,12 @@ export type AlgorithmKey =
   | 'cll_traversal'
   | 'cll_insert_tail'
   | 'cll_josephus'
+  | 'stack_push_pop'
+  | 'stack_valid_parens'
+  | 'stack_monotonic_nge'
+  | 'queue_enqueue_dequeue'
+  | 'queue_two_stacks'
+  | 'queue_bfs_levels'
   | 'merge_sort'
   | 'quick_sort'
   | 'bubble_sort'
@@ -1999,6 +2005,415 @@ function buildCllJosephusTrace(rawArr: number[], kRaw: number): ExecutionTrace {
   };
 }
 
+function buildStackPushPopTrace(rawArr: number[], pushVal: number): ExecutionTrace {
+  const stack = [...rawArr];
+  const referenceCode = [
+    'stack = initial_items',
+    'stack.push(val)',
+    'top = stack.peek()',
+    'popped = stack.pop()',
+  ].join('\n');
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 1,
+      loopCondition: `initial top = ${stack.length - 1}`,
+      currentIndex: stack.length > 0 ? stack.length - 1 : null,
+      currentElement: stack.length > 0 ? stack[stack.length - 1] : null,
+      pointers: stack.length > 0 ? { top: stack.length - 1 } : {},
+      variables: { size: stack.length, topVal: stack[stack.length - 1] ?? null },
+      arrayState: [...stack],
+      changedIndices: [],
+      output: [],
+      explanation: `Initial stack has ${stack.length} elements; top is at index ${stack.length - 1}.`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 2,
+      loopCondition: `push(${pushVal})`,
+      currentIndex: stack.length,
+      currentElement: pushVal,
+      pointers: { top: stack.length },
+      variables: { pushed: pushVal, size: stack.length + 1 },
+      arrayState: [...stack, pushVal],
+      changedIndices: [stack.length],
+      output: [`push(${pushVal})`],
+      explanation: `Push ${pushVal} onto the top of the stack in O(1).`,
+    },
+    {
+      stepIndex: 2,
+      iteration: 2,
+      line: 4,
+      loopCondition: `pop() -> ${pushVal}`,
+      currentIndex: stack.length > 0 ? stack.length - 1 : null,
+      currentElement: stack.length > 0 ? stack[stack.length - 1] : null,
+      pointers: stack.length > 0 ? { top: stack.length - 1 } : {},
+      variables: { popped: pushVal, size: stack.length },
+      arrayState: [...stack],
+      changedIndices: [],
+      output: [`push(${pushVal})`, `pop() -> ${pushVal}`],
+      explanation: `Pop removes and returns ${pushVal} (LIFO), restoring the previous top.`,
+    },
+  ];
+
+  return {
+    algorithm: 'stack_push_pop',
+    title: 'Stack Push & Pop (LIFO)',
+    inputSummary: `stack = [${rawArr.join(', ')}], pushVal = ${pushVal}`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["push(val) at top"] --> B["peek() inspects top"]
+  B --> C["pop() removes top (LIFO)"]`,
+    steps,
+    finalResult: `Popped ${pushVal}; stack = [${stack.join(', ')}]`,
+  };
+}
+
+function buildStackValidParensTrace(text: string): ExecutionTrace {
+  const chars = text.split('');
+  const stack: string[] = [];
+  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'for ch in s:',
+    '    if ch in "([{": stack.push(pairs[ch])',
+    '    elif not stack or stack.pop() != ch: return False',
+    'return len(stack) == 0',
+  ].join('\n');
+
+  let valid = true;
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i];
+    if (pairs[ch]) {
+      stack.push(pairs[ch]);
+      steps.push({
+        stepIndex: steps.length,
+        iteration: i + 1,
+        line: 2,
+        loopCondition: `i < ${chars.length} (ch='${ch}')`,
+        currentIndex: stack.length - 1,
+        currentElement: pairs[ch],
+        pointers: stack.length > 0 ? { top: stack.length - 1 } : {},
+        variables: { ch, expectedClose: pairs[ch], stackSize: stack.length },
+        arrayState: [...stack],
+        changedIndices: [stack.length - 1],
+        output: [`push '${pairs[ch]}'`],
+        explanation: `Opener '${ch}' pushes expected closer '${pairs[ch]}' onto stack.`,
+      });
+    } else {
+      const expected = stack.pop();
+      const matched = expected === ch;
+      if (!matched) valid = false;
+      steps.push({
+        stepIndex: steps.length,
+        iteration: i + 1,
+        line: 3,
+        loopCondition: `pop() == '${ch}' -> ${matched}`,
+        currentIndex: stack.length > 0 ? stack.length - 1 : null,
+        currentElement: ch,
+        pointers: stack.length > 0 ? { top: stack.length - 1 } : {},
+        variables: { ch, popped: expected ?? 'empty', matched },
+        arrayState: [...stack],
+        changedIndices: [],
+        output: [matched ? `matched '${ch}'` : `mismatch '${ch}'`],
+        explanation: matched
+          ? `Closer '${ch}' matches top of stack.`
+          : `Mismatch on '${ch}' (expected '${expected ?? 'none'}').`,
+      });
+      if (!matched) break;
+    }
+  }
+
+  const isBalanced = valid && stack.length === 0;
+  if (steps.length === 0) {
+    steps.push({
+      stepIndex: 0,
+      iteration: 0,
+      line: 4,
+      loopCondition: 'empty string',
+      currentIndex: null,
+      currentElement: null,
+      pointers: {},
+      variables: { valid: true },
+      arrayState: [],
+      changedIndices: [],
+      output: ['valid = true'],
+      explanation: 'Empty input has balanced brackets.',
+    });
+  }
+
+  return {
+    algorithm: 'stack_valid_parens',
+    title: 'Stack Bracket Matching',
+    inputSummary: `s = "${text}"`,
+    initialArray: chars,
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Read char ch"] --> B{"Opener?"}
+  B -- Yes --> C["Push expected closer"]
+  B -- No --> D{"Top == ch?"}
+  D -- No --> E["Return false"]`,
+    steps,
+    finalResult: `valid = ${isBalanced}`,
+  };
+}
+
+function buildStackMonotonicNgeTrace(rawArr: number[]): ExecutionTrace {
+  const arr = [...rawArr];
+  const ans = new Array<number>(arr.length).fill(0);
+  const st: number[] = [];
+  const steps: ExecutionStep[] = [];
+  const referenceCode = [
+    'for i, val in enumerate(temps):',
+    '    while st and val > temps[st[-1]]:',
+    '        prev = st.pop(); ans[prev] = i - prev',
+    '    st.append(i)',
+  ].join('\n');
+
+  for (let i = 0; i < arr.length; i += 1) {
+    const resolved: string[] = [];
+    while (st.length > 0 && arr[i] > arr[st[st.length - 1]]) {
+      const prev = st.pop()!;
+      ans[prev] = i - prev;
+      resolved.push(`ans[${prev}]=${ans[prev]}`);
+    }
+    st.push(i);
+    steps.push({
+      stepIndex: i,
+      iteration: i + 1,
+      line: resolved.length > 0 ? 3 : 4,
+      loopCondition: `i = ${i}, val = ${arr[i]}`,
+      currentIndex: i,
+      currentElement: arr[i],
+      pointers: { i, stackTopIdx: st[st.length - 1] },
+      variables: { stackIndices: st.join(','), resolved: resolved.join(', ') || 'none' },
+      arrayState: [...ans],
+      changedIndices: resolved.length > 0 ? [i] : [],
+      output: resolved.length > 0 ? resolved : [`push idx ${i}`],
+      explanation:
+        resolved.length > 0
+          ? `Value ${arr[i]} at i=${i} resolved ${resolved.join(', ')}; pushed ${i}.`
+          : `Pushed index ${i} (${arr[i]}) preserving decreasing stack.`,
+    });
+  }
+
+  return {
+    algorithm: 'stack_monotonic_nge',
+    title: 'Monotonic Stack (Next Greater)',
+    inputSummary: `temps = [${arr.join(', ')}]`,
+    initialArray: [...arr],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["val = temps[i]"] --> B{"val > temps[st.top]?"}
+  B -- Yes --> C["pop prev; ans[prev] = i - prev"]
+  C --> B
+  B -- No --> D["push i"]`,
+    steps,
+    finalResult: `ans = [${ans.join(', ')}]`,
+  };
+}
+
+function buildQueueEnqueueDequeueTrace(rawArr: number[], enqueueVal: number): ExecutionTrace {
+  const queue = [...rawArr];
+  const referenceCode = [
+    'q = initial_items',
+    'q.enqueue(val)',
+    'front = q.peek()',
+    'dequeued = q.dequeue()',
+  ].join('\n');
+
+  const afterEnqueue = [...queue, enqueueVal];
+  const dequeued = afterEnqueue[0];
+  const afterDequeue = afterEnqueue.slice(1);
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 1,
+      loopCondition: `front = 0, rear = ${Math.max(0, queue.length - 1)}`,
+      currentIndex: queue.length > 0 ? 0 : null,
+      currentElement: queue[0] ?? null,
+      pointers: queue.length > 0 ? { front: 0, rear: queue.length - 1 } : {},
+      variables: { size: queue.length, frontVal: queue[0] ?? null },
+      arrayState: [...queue],
+      changedIndices: [],
+      output: [],
+      explanation: `Initial FIFO queue has ${queue.length} items.`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 2,
+      loopCondition: `enqueue(${enqueueVal}) at rear`,
+      currentIndex: afterEnqueue.length - 1,
+      currentElement: enqueueVal,
+      pointers: { front: 0, rear: afterEnqueue.length - 1 },
+      variables: { enqueued: enqueueVal, size: afterEnqueue.length },
+      arrayState: afterEnqueue,
+      changedIndices: [afterEnqueue.length - 1],
+      output: [`enqueue(${enqueueVal})`],
+      explanation: `Append ${enqueueVal} to the rear of the queue in O(1).`,
+    },
+    {
+      stepIndex: 2,
+      iteration: 2,
+      line: 4,
+      loopCondition: `dequeue() -> ${dequeued}`,
+      currentIndex: afterDequeue.length > 0 ? 0 : null,
+      currentElement: afterDequeue[0] ?? null,
+      pointers: afterDequeue.length > 0 ? { front: 0, rear: afterDequeue.length - 1 } : {},
+      variables: { dequeued, size: afterDequeue.length },
+      arrayState: afterDequeue,
+      changedIndices: [],
+      output: [`enqueue(${enqueueVal})`, `dequeue() -> ${dequeued}`],
+      explanation: `Dequeue removes the oldest element ${dequeued} from the front (FIFO).`,
+    },
+  ];
+
+  return {
+    algorithm: 'queue_enqueue_dequeue',
+    title: 'Queue Enqueue & Dequeue (FIFO)',
+    inputSummary: `queue = [${rawArr.join(', ')}], enqueueVal = ${enqueueVal}`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  A["dequeue() from front"] --> B["Queue Elements"] --> C["enqueue(val) at rear"]`,
+    steps,
+    finalResult: `Dequeued ${dequeued}; queue = [${afterDequeue.join(', ')}]`,
+  };
+}
+
+function buildQueueTwoStacksTrace(rawArr: number[]): ExecutionTrace {
+  const inStack = [...rawArr];
+  const outStack = [...inStack].reverse();
+  const frontVal = outStack[outStack.length - 1];
+  const referenceCode = [
+    'def shift():',
+    '    if not outStack:',
+    '        while inStack: outStack.append(inStack.pop())',
+    'def dequeue(): shift(); return outStack.pop()',
+  ].join('\n');
+
+  const steps: ExecutionStep[] = [
+    {
+      stepIndex: 0,
+      iteration: 0,
+      line: 1,
+      loopCondition: `inStack = [${inStack.join(', ')}], outStack = []`,
+      currentIndex: inStack.length > 0 ? inStack.length - 1 : null,
+      currentElement: inStack[inStack.length - 1] ?? null,
+      pointers: inStack.length > 0 ? { inTop: inStack.length - 1 } : {},
+      variables: { inSize: inStack.length, outSize: 0 },
+      arrayState: [...inStack],
+      changedIndices: [],
+      output: [],
+      explanation: `Elements [${inStack.join(', ')}] were pushed into inStack; outStack is empty.`,
+    },
+    {
+      stepIndex: 1,
+      iteration: 1,
+      line: 3,
+      loopCondition: 'Pour inStack -> outStack',
+      currentIndex: outStack.length > 0 ? outStack.length - 1 : null,
+      currentElement: frontVal ?? null,
+      pointers: outStack.length > 0 ? { outTop: outStack.length - 1 } : {},
+      variables: { inSize: 0, outSize: outStack.length, nextFifo: frontVal ?? null },
+      arrayState: [...outStack],
+      changedIndices: outStack.map((_, idx) => idx),
+      output: [`poured ${outStack.length} items to outStack`],
+      explanation: `Pouring reverses order so oldest item (${frontVal}) sits at outStack top.`,
+    },
+    {
+      stepIndex: 2,
+      iteration: 2,
+      line: 4,
+      loopCondition: `outStack.pop() -> ${frontVal}`,
+      currentIndex: outStack.length > 1 ? outStack.length - 2 : null,
+      currentElement: outStack[outStack.length - 2] ?? null,
+      pointers: outStack.length > 1 ? { outTop: outStack.length - 2 } : {},
+      variables: { dequeued: frontVal ?? null, outSize: Math.max(0, outStack.length - 1) },
+      arrayState: outStack.slice(0, -1),
+      changedIndices: [],
+      output: [`dequeued ${frontVal}`],
+      explanation: `Popping outStack returns ${frontVal} in FIFO order.`,
+    },
+  ];
+
+  return {
+    algorithm: 'queue_two_stacks',
+    title: 'Queue Using Two Stacks',
+    inputSummary: `enqueued = [${rawArr.join(', ')}]`,
+    initialArray: [...rawArr],
+    referenceCode,
+    mermaidFlowchart: `flowchart LR
+  IN["inStack"] -->|"Pour when outStack empty"| OUT["outStack"] --> D["FIFO dequeue()"]`,
+    steps,
+    finalResult: `Dequeued ${frontVal}; remaining outStack = [${outStack.slice(0, -1).join(', ')}]`,
+  };
+}
+
+function buildQueueBfsLevelsTrace(rawArr: number[]): ExecutionTrace {
+  const tree = [...rawArr];
+  const steps: ExecutionStep[] = [];
+  const levels: number[][] = [];
+  const referenceCode = [
+    'q = deque([0])',
+    'while q:',
+    '    level_size = len(q)',
+    '    for _ in range(level_size):',
+    '        idx = q.popleft(); enqueue children',
+  ].join('\n');
+
+  const q: number[] = tree.length > 0 ? [0] : [];
+  let wave = 0;
+  while (q.length > 0) {
+    const levelSize = q.length;
+    const levelVals: number[] = [];
+    for (let i = 0; i < levelSize; i += 1) {
+      const idx = q.shift()!;
+      levelVals.push(tree[idx]);
+      const left = 2 * idx + 1;
+      const right = 2 * idx + 2;
+      if (left < tree.length) q.push(left);
+      if (right < tree.length) q.push(right);
+    }
+    levels.push(levelVals);
+    steps.push({
+      stepIndex: wave,
+      iteration: wave + 1,
+      line: 3,
+      loopCondition: `level ${wave}: levelSize = ${levelSize}`,
+      currentIndex: q.length > 0 ? 0 : null,
+      currentElement: levelVals[0] ?? null,
+      pointers: q.length > 0 ? { front: 0, rear: q.length - 1 } : {},
+      variables: { level: wave, processed: `[${levelVals.join(', ')}]`, nextQueueSize: q.length },
+      arrayState: q.map((idx) => tree[idx]),
+      changedIndices: [],
+      output: [`Level ${wave}: [${levelVals.join(', ')}]`],
+      explanation: `Processed ${levelSize} node(s) at level ${wave}; queue now holds ${q.length} node(s) for next level.`,
+    });
+    wave += 1;
+  }
+
+  return {
+    algorithm: 'queue_bfs_levels',
+    title: 'BFS Level-Order Queue',
+    inputSummary: `tree = [${tree.join(', ')}]`,
+    initialArray: [...tree],
+    referenceCode,
+    mermaidFlowchart: `flowchart TD
+  A["Snapshot levelSize = len(q)"] --> B["Dequeue levelSize nodes"]
+  B --> C["Enqueue children for next level"]`,
+    steps,
+    finalResult: levels.map((lvl) => `[${lvl.join(', ')}]`).join(' -> '),
+  };
+}
+
 function buildMergeSortTrace(rawArr: number[]): ExecutionTrace {
   const arr = [...rawArr];
   const steps: ExecutionStep[] = [];
@@ -2469,6 +2884,18 @@ export function generateExecutionTrace(input: DryRunInput): ExecutionTrace {
       return buildCllInsertTailTrace(arr, input.value ?? 50);
     case 'cll_josephus':
       return buildCllJosephusTrace(arr, input.windowSize ?? 2);
+    case 'stack_push_pop':
+      return buildStackPushPopTrace(arr, input.value ?? 40);
+    case 'stack_valid_parens':
+      return buildStackValidParensTrace(input.text ?? '([{}])');
+    case 'stack_monotonic_nge':
+      return buildStackMonotonicNgeTrace(arr);
+    case 'queue_enqueue_dequeue':
+      return buildQueueEnqueueDequeueTrace(arr, input.value ?? 40);
+    case 'queue_two_stacks':
+      return buildQueueTwoStacksTrace(arr);
+    case 'queue_bfs_levels':
+      return buildQueueBfsLevelsTrace(arr);
     case 'merge_sort':
       return buildMergeSortTrace(arr);
     case 'quick_sort':

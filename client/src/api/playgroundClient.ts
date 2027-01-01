@@ -31,7 +31,13 @@ export type AlgorithmKey =
   | 'dll_lru_move_to_front'
   | 'cll_traversal'
   | 'cll_insert_tail'
-  | 'cll_josephus';
+  | 'cll_josephus'
+  | 'stack_push_pop'
+  | 'stack_valid_parens'
+  | 'stack_monotonic_nge'
+  | 'queue_enqueue_dequeue'
+  | 'queue_two_stacks'
+  | 'queue_bfs_levels';
 
 export interface PlaygroundTemplate {
   algorithm: AlgorithmKey;

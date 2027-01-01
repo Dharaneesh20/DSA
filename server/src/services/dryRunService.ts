@@ -82,6 +82,12 @@ export const PLAYGROUND_TEMPLATES: PlaygroundTemplate[] = [
   { algorithm: 'cll_traversal', title: 'CLL Ring Traversal', defaultArray: [10, 20, 30, 40] },
   { algorithm: 'cll_insert_tail', title: 'CLL O(1) Tail Insertion', defaultArray: [10, 20, 30], defaultValue: 50 },
   { algorithm: 'cll_josephus', title: 'CLL Josephus Elimination', defaultArray: [1, 2, 3, 4, 5], defaultWindowSize: 2 },
+  { algorithm: 'stack_push_pop', title: 'Stack Push & Pop (LIFO)', defaultArray: [10, 20, 30], defaultValue: 40 },
+  { algorithm: 'stack_valid_parens', title: 'Stack Bracket Matching', defaultArray: [], defaultText: '([{}])' },
+  { algorithm: 'stack_monotonic_nge', title: 'Monotonic Stack (Next Greater)', defaultArray: [73, 74, 75, 71, 69, 72] },
+  { algorithm: 'queue_enqueue_dequeue', title: 'Queue Enqueue & Dequeue (FIFO)', defaultArray: [10, 20, 30], defaultValue: 40 },
+  { algorithm: 'queue_two_stacks', title: 'Queue Using Two Stacks', defaultArray: [10, 20, 30] },
+  { algorithm: 'queue_bfs_levels', title: 'BFS Level-Order Queue', defaultArray: [3, 9, 20, 15, 7] },
 ];
 
 export function resolveAlgorithmFromPrompt(prompt: string): {
@@ -100,6 +106,12 @@ export function resolveAlgorithmFromPrompt(prompt: string): {
   else if (/binary\s+search/.test(lower)) algorithm = 'binary_search';
   else if (/linear\s+search/.test(lower)) algorithm = 'linear_search';
   else if (/josephus/.test(lower)) algorithm = 'cll_josephus';
+  else if (/monotonic|next\s*greater|daily\s*temp/.test(lower)) algorithm = 'stack_monotonic_nge';
+  else if (/paren|bracket/.test(lower)) algorithm = 'stack_valid_parens';
+  else if (/stack/.test(lower)) algorithm = 'stack_push_pop';
+  else if (/two\s*stack/.test(lower)) algorithm = 'queue_two_stacks';
+  else if (/bfs|level\s*order/.test(lower)) algorithm = 'queue_bfs_levels';
+  else if (/queue|enqueue|dequeue/.test(lower)) algorithm = 'queue_enqueue_dequeue';
   else if (/kmp|lps/.test(lower)) algorithm = 'string_kmp_prefix';
   else if (/palindrome/.test(lower)) algorithm = 'string_palindrome';
   else if (/kadane|max.*subarray/.test(lower)) algorithm = 'kadane';

@@ -57,6 +57,8 @@ export const contentBlockSchema = z.discriminatedUnion('type', [
       'singly-linked-list',
       'doubly-linked-list',
       'circular-linked-list',
+      'stack',
+      'queue',
     ]),
     algorithm: z.string().min(1),
     inputSummary: z.string().optional(),
@@ -417,7 +419,9 @@ export function inferVisualizationType(topicSlug: string):
   | 'string'
   | 'singly-linked-list'
   | 'doubly-linked-list'
-  | 'circular-linked-list' {
+  | 'circular-linked-list'
+  | 'stack'
+  | 'queue' {
   switch (topicSlug) {
     case 'strings':
       return 'string';
@@ -427,6 +431,10 @@ export function inferVisualizationType(topicSlug: string):
       return 'doubly-linked-list';
     case 'circular-linked-lists':
       return 'circular-linked-list';
+    case 'stacks':
+      return 'stack';
+    case 'queues':
+      return 'queue';
     default:
       return 'array';
   }

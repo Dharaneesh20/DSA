@@ -106,6 +106,8 @@ function testAllModulesLanguagesAndLevels() {
     'singly-linked-lists',
     'doubly-linked-lists',
     'circular-linked-lists',
+    'stacks',
+    'queues',
   ];
 
   assert.deepEqual(
@@ -194,6 +196,8 @@ console.log(
         'singly-linked-lists',
         'doubly-linked-lists',
         'circular-linked-lists',
+        'stacks',
+        'queues',
       ],
       totalStructuredDocsValidated: validatedCount,
       knowledgeLevels: KNOWLEDGE_LEVELS,

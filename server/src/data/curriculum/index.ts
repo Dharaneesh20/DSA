@@ -4,7 +4,9 @@ import { ARRAYS_LESSONS_PART_2 } from './arraysLessonsPart2.js';
 import { CIRCULAR_LINKED_LISTS_TOPIC } from './circularLinkedListLessons.js';
 import { validateComplexityMetadata } from './complexityValidator.js';
 import { DOUBLY_LINKED_LISTS_TOPIC } from './doublyLinkedListLessons.js';
+import { QUEUES_TOPIC } from './queuesLessons.js';
 import { SINGLY_LINKED_LISTS_TOPIC } from './singlyLinkedListLessons.js';
+import { STACKS_TOPIC } from './stacksLessons.js';
 import { STRINGS_TOPIC } from './stringsLessons.js';
 import type { CurriculumLesson, CurriculumTopic } from './types.js';
 
@@ -61,6 +63,8 @@ for (const topic of [
   SINGLY_LINKED_LISTS_TOPIC,
   DOUBLY_LINKED_LISTS_TOPIC,
   CIRCULAR_LINKED_LISTS_TOPIC,
+  STACKS_TOPIC,
+  QUEUES_TOPIC,
 ]) {
   const complexityCheck = validateComplexityMetadata(topic);
   if (!complexityCheck.valid) {
@@ -75,12 +79,16 @@ export const CURRICULUM_TOPICS: CurriculumTopic[] = [
   SINGLY_LINKED_LISTS_TOPIC,
   DOUBLY_LINKED_LISTS_TOPIC,
   CIRCULAR_LINKED_LISTS_TOPIC,
+  STACKS_TOPIC,
+  QUEUES_TOPIC,
 ];
 
 export {
   CIRCULAR_LINKED_LISTS_TOPIC,
   DOUBLY_LINKED_LISTS_TOPIC,
+  QUEUES_TOPIC,
   SINGLY_LINKED_LISTS_TOPIC,
+  STACKS_TOPIC,
   STRINGS_TOPIC,
 };
 
