@@ -25,6 +25,8 @@ function resolveVisualizationKind(
   if (algorithm.startsWith('sll_')) return 'singly-linked-list';
   if (algorithm.startsWith('dll_')) return 'doubly-linked-list';
   if (algorithm.startsWith('cll_')) return 'circular-linked-list';
+  if (algorithm.startsWith('stack_')) return 'stack';
+  if (algorithm.startsWith('queue_')) return 'queue';
   if (algorithm.startsWith('string_')) return 'string';
   return 'array';
 }
@@ -214,9 +216,13 @@ export function DryRunVisualizer({
                     ? 'Doubly Linked List Nodes (prev | data | next)'
                     : kind === 'circular-linked-list'
                       ? 'Circular Linked List Ring (tail.next → head)'
-                      : kind === 'string'
-                        ? 'Character Sequence State'
-                        : 'Contiguous Array State'}
+                      : kind === 'stack'
+                        ? 'Stack State (LIFO — bottom → top)'
+                        : kind === 'queue'
+                          ? 'Queue State (FIFO — front → rear)'
+                          : kind === 'string'
+                            ? 'Character Sequence State'
+                            : 'Contiguous Array State'}
               </span>
               <span className="rounded-none border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300">
                 Condition: {currentStep.loopCondition}
